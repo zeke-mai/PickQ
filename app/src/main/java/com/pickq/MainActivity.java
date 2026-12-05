@@ -1,5 +1,7 @@
 package com.pickq;
 
+import static com.pickq.ExpressiveTheme.*;
+
 import android.app.*;
 import android.content.*;
 import android.graphics.Color;
@@ -191,20 +193,15 @@ public class MainActivity extends Activity {
     TextView t = new TextView(this);
     t.setText(s);
     t.setTextSize(size);
-    t.setLineSpacing(dp(3), 1.08f);
-    if (size >= 18)
-      t.setTypeface(
-          android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
-    t.setTextColor(Color.rgb(32, 44, 67));
+    t.setLineSpacing(dp(2), 1.10f);
+    if (size >= 18) emphasize(t, 650);
+    t.setTextColor(ON_SURFACE);
     t.setPadding(dp(12), dp(12), dp(12), dp(12));
     return t;
   }
 
   GradientDrawable bg(int c) {
-    GradientDrawable d = new GradientDrawable();
-    d.setColor(c);
-    d.setCornerRadius(dp(16));
-    return d;
+    return surface(this, c, 20);
   }
 
   Button button(String s, Runnable r) {
@@ -212,21 +209,25 @@ public class MainActivity extends Activity {
     b.setText(s);
     b.setAllCaps(false);
     b.setTextSize(15);
-    b.setTextColor(0xff315cdb);
+    b.setTextColor(ON_SECONDARY_CONTAINER);
+    emphasize(b, 550);
+    b.setStateListAnimator(null);
     b.setMinWidth(dp(48));
     b.setMinimumWidth(dp(48));
     b.setMinHeight(dp(48));
     b.setMinimumHeight(dp(48));
     b.setPadding(dp(16), dp(10), dp(16), dp(10));
-    b.setBackground(
-        new android.graphics.drawable.RippleDrawable(
-            android.content.res.ColorStateList.valueOf(0x22315cdb), bg(0xffeaf0ff), null));
+    b.setBackground(clickable(surface(this, SECONDARY_CONTAINER, 28)));
     LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(-2, -2);
-    layout.setMargins(dp(3), dp(5), dp(3), dp(5));
+    layout.setMarginStart(dp(4));
     b.setLayoutParams(layout);
-    b.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
     b.setOnClickListener(v -> r.run());
     return b;
+  }
+
+  void stylePrimary(Button button) {
+    button.setTextColor(ON_PRIMARY);
+    button.setBackground(clickable(surface(this, PRIMARY, 28)));
   }
 
   void shell(String title) {
@@ -240,13 +241,15 @@ public class MainActivity extends Activity {
     resultStats = null;
     root = new LinearLayout(this);
     root.setOrientation(LinearLayout.VERTICAL);
-    root.setPadding(dp(12), dp(8), dp(12), dp(8));
-    root.setBackgroundColor(0xfff5f7fc);
+    root.setPadding(dp(14), dp(4), dp(14), dp(8));
+    root.setBackgroundColor(SURFACE);
     setContentView(root);
     bar = new LinearLayout(this);
     bar.setGravity(Gravity.CENTER_VERTICAL);
     bar.setPadding(0, dp(6), 0, dp(12));
-    TextView t = label(title, 22);
+    TextView t = label(title, 24);
+    t.setMaxLines(2);
+    t.setEllipsize(android.text.TextUtils.TruncateAt.END);
     bar.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
     root.addView(bar);
     ScrollView scroll = new SwipeScroll();
@@ -260,82 +263,83 @@ public class MainActivity extends Activity {
   }
 
   void card(String title, String sub, Runnable r) {
+    card(title, sub, SURFACE_LOW, ON_SURFACE, r);
+  }
+
+  void card(String title, String sub, int tone, int foreground, Runnable r) {
     LinearLayout c = new LinearLayout(this);
     c.setOrientation(LinearLayout.VERTICAL);
-    GradientDrawable surface = bg(Color.WHITE);
-    surface.setStroke(dp(1), 0xffe4e9f3);
-    c.setBackground(
-        new android.graphics.drawable.RippleDrawable(
-            android.content.res.ColorStateList.valueOf(0x15315cdb), surface, null));
-    c.setPadding(dp(8), dp(10), dp(8), dp(10));
-    c.setElevation(dp(1));
+    c.setBackground(clickable(surface(this, tone, 24)));
+    c.setPadding(dp(8), dp(9), dp(8), dp(12));
     LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
     lp.setMargins(0, dp(6), 0, dp(6));
     c.setLayoutParams(lp);
     LinearLayout heading = new LinearLayout(this);
     heading.setGravity(Gravity.CENTER_VERTICAL);
-    heading.addView(label(title, 18), new LinearLayout.LayoutParams(0, -2, 1));
+    TextView cardTitle = label(title, 19);
+    cardTitle.setTextColor(foreground);
+    cardTitle.setPadding(dp(12), dp(6), dp(8), dp(4));
+    heading.addView(cardTitle, new LinearLayout.LayoutParams(0, -2, 1));
     TextView arrow = label("›", 24);
-    arrow.setTextColor(0xff8592b0);
-    heading.addView(arrow);
+    arrow.setTextColor(foreground);
+    arrow.setGravity(Gravity.CENTER);
+    arrow.setPadding(0, 0, 0, 0);
+    arrow.setBackground(surface(this, SURFACE_LOWEST, 20));
+    arrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+    heading.addView(arrow, new LinearLayout.LayoutParams(dp(36), dp(36)));
     c.addView(heading);
     TextView subtitle = label(sub, 13);
-    subtitle.setTextColor(0xff77849e);
+    subtitle.setTextColor(ON_SURFACE_VARIANT);
+    subtitle.setPadding(dp(12), 0, dp(12), dp(4));
     c.addView(subtitle);
     c.setOnClickListener(v -> r.run());
+    c.setFocusable(true);
     body.addView(c);
   }
 
   void home() {
     screen = "home";
     shell("我的题库");
-    bar.addView(
-        button(
-            "＋",
-            () -> {
-              Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-              i.setType("*/*");
-              i.putExtra(
-                  Intent.EXTRA_MIME_TYPES,
-                  new String[] {
-                    "application/vnd.ms-excel",
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                    "application/octet-stream"
-                  });
-              i.addCategory(Intent.CATEGORY_OPENABLE);
-              startActivityForResult(i, 1);
-            }));
-    bar.addView(button("⋮", () -> settings()));
+    Button add = button("＋", this::chooseQuestionFile);
+    add.setContentDescription("导入题库");
+    stylePrimary(add);
+    bar.addView(add);
+    Button menu = button("⋮", this::settings);
+    menu.setContentDescription("设置");
+    bar.addView(menu);
     LinearLayout hero = new LinearLayout(this);
     hero.setOrientation(LinearLayout.VERTICAL);
-    hero.setPadding(dp(12), dp(12), dp(12), dp(16));
-    GradientDrawable gradient =
-        new GradientDrawable(
-            GradientDrawable.Orientation.TL_BR, new int[] {0xff315cdb, 0xff7188ed});
-    gradient.setCornerRadius(dp(24));
-    hero.setBackground(gradient);
-    TextView eyebrow = label("P I C K Q   /   专注每一次进步", 12);
-    eyebrow.setTextColor(0xffdce6ff);
-    hero.addView(eyebrow);
-    TextView greeting = label("把每一道题，变成积累。", 23);
-    greeting.setTextColor(Color.WHITE);
-    hero.addView(greeting);
-    TextView summary = label("已导入 " + banks.length() + " 个题库  ·  从今天开始练习", 13);
-    summary.setTextColor(0xffe1e9ff);
-    hero.addView(summary);
+    hero.setPadding(dp(14), dp(14), dp(14), dp(18));
+    hero.setBackground(surface(this, PRIMARY_CONTAINER, 32));
+    TextView count = label(banks.length() + " 个题库", 34);
+    ExpressiveTheme.title(count, 34);
+    count.setTextColor(ON_PRIMARY_CONTAINER);
+    hero.addView(count);
+    Button importButton = button("导入题库", this::chooseQuestionFile);
+    stylePrimary(importButton);
+    hero.addView(importButton);
     body.addView(hero);
-    body.addView(label("文件夹", 16));
+    animateArrival(hero, dp(12));
+    body.addView(label("文件夹", 18));
     body.addView(button("＋ 新建文件夹", () -> createFolder(null)));
     for (String name : folderNames()) {
-      int count = 0;
-      for (JSONObject item : sortedBanks()) if (name.equals(item.optString("folder"))) count++;
-      card("▤  " + name, count + " 个题库", () -> folderPage(name));
+      int countInFolder = 0;
+      for (JSONObject item : sortedBanks()) if (name.equals(item.optString("folder"))) countInFolder++;
+      card("▤  " + name, countInFolder + " 个题库", () -> folderPage(name));
     }
-    body.addView(label("未分组题库", 16));
+    body.addView(label("未分组题库", 18));
     for (JSONObject item : sortedBanks()) if (item.optString("folder").isEmpty()) bankCard(item);
-    if (banks.length() == 0)
-      card("导入你的第一份题库", "点击右上角 ＋ 选择 Excel (.xls / .xlsx)", () -> toast("支持模板列名，非必要列可以省略"));
     cloudCard();
+  }
+
+  private void chooseQuestionFile() {
+    Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+    intent.setType("*/*");
+    intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {
+      "application/vnd.ms-excel", SharedWorkbookProvider.MIME, "application/octet-stream"
+    });
+    intent.addCategory(Intent.CATEGORY_OPENABLE);
+    startActivityForResult(intent, 1);
   }
 
   ArrayList<JSONObject> sortedBanks() {
@@ -844,7 +848,7 @@ public class MainActivity extends Activity {
                 + report.warnings,
             14));
     TextView rules = label("点击题目可修改或排除；未修正的格式错误题不会导入。缺少标准答案的题将以人工判分方式导入。", 12);
-    rules.setTextColor(0xff6e7b93);
+    rules.setTextColor(ON_SURFACE_VARIANT);
     content.addView(rules);
     skipImportDuplicates = new CheckBox(this);
     skipImportDuplicates.setText("跳过当前文档内的完全重复题");
@@ -910,7 +914,7 @@ public class MainActivity extends Activity {
                     + "\n"
                     + issue);
             view.setTextColor(
-                !entry.valid() ? 0xffcb3344 : !entry.duplicate.isEmpty() ? 0xff9b6819 : 0xff263650);
+                !entry.valid() ? 0xffcb3344 : !entry.duplicate.isEmpty() ? 0xff9b6819 : ON_SURFACE);
             return view;
           }
         });
@@ -1055,9 +1059,9 @@ public class MainActivity extends Activity {
     bar.addView(button("‹", () -> home()), 0);
     bar.getChildAt(0).setContentDescription("返回主界面");
     bar.addView(button("⋮", () -> bankSettings()));
-    card("顺序练习", "继续上次进度 · 即时解析", () -> startPractice(false));
-    card("随机练习", "随机题序 · 继续上次进度", () -> startPractice(true));
-    card("模拟考试", "按题型抽题 · 交卷后查看答案", examFlow::setup);
+    card("顺序练习", "继续上次进度 · 即时解析", PRIMARY_CONTAINER, ON_PRIMARY_CONTAINER, () -> startPractice(false));
+    card("随机练习", "随机题序 · 继续上次进度", SECONDARY_CONTAINER, ON_SECONDARY_CONTAINER, () -> startPractice(true));
+    card("模拟考试", "按题型抽题 · 交卷后查看答案", TERTIARY_CONTAINER, ON_TERTIARY_CONTAINER, examFlow::setup);
     card("考试记录", "查看历次模拟考试成绩", examFlow::showHistory);
     card("错题集", "查看累计错题与错误次数", () -> wrongPage());
     card("斩题库", cutQuestions.count(bank.optJSONArray("questions")) + " 题 · 可随时恢复", cutQuestions::show);
@@ -1214,7 +1218,7 @@ public class MainActivity extends Activity {
       row.setGravity(Gravity.CENTER_VERTICAL);
       row.setMinimumHeight(dp(48));
       row.setBackground(new android.graphics.drawable.RippleDrawable(
-          android.content.res.ColorStateList.valueOf(0x22315cdb), bg(Color.WHITE), null));
+          android.content.res.ColorStateList.valueOf(RIPPLE), bg(Color.WHITE), null));
       TextView title = label(q.optString("title"), 15);
       title.setSingleLine(true);
       title.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -1244,7 +1248,7 @@ public class MainActivity extends Activity {
         String option = options.optString(String.valueOf(letter));
         if (!option.isEmpty()) {
           TextView row = label(letter + "  " + option, 15);
-          row.setBackground(bg(0xfff3f5f9));
+          row.setBackground(bg(SURFACE_LOW));
           LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(-1, -2);
           layout.bottomMargin = dp(6);
           box.addView(row, layout);
@@ -1316,11 +1320,11 @@ public class MainActivity extends Activity {
       practiceViewport.setClipChildren(true);
       root.addView(practiceViewport, 1, new LinearLayout.LayoutParams(-1, 0, 1));
       View divider = new View(this);
-      divider.setBackgroundColor(0xffcbd5e1);
+      divider.setBackgroundColor(OUTLINE_VARIANT);
       root.addView(divider, new LinearLayout.LayoutParams(-1, dp(2)));
       resultBar = new PracticeFooter();
       resultBar.setGravity(Gravity.CENTER_VERTICAL);
-      resultBar.setBackground(bg(Color.WHITE));
+      resultBar.setBackground(surface(this, SURFACE_CONTAINER, 28));
       resultBar.setPadding(dp(8), dp(10), dp(8), dp(10));
       resultBar.setMinimumHeight(dp(56));
       resultStats = new LinearLayout(this);
@@ -1373,12 +1377,11 @@ public class MainActivity extends Activity {
     FrameLayout stage = new FrameLayout(this);
     LinearLayout front = new LinearLayout(this);
     front.setOrientation(LinearLayout.VERTICAL);
-    front.setBackground(bg(Color.WHITE));
-    front.setElevation(dp(1));
+    front.setBackground(surface(this, SURFACE_LOWEST, 28));
     front.setPadding(dp(8), dp(8), dp(8), dp(8));
     TextView typeBadge = label(q.optString("type"), 13);
-    typeBadge.setTextColor(0xff315cba);
-    typeBadge.setBackground(bg(0xffeaf0ff));
+    typeBadge.setTextColor(PRIMARY);
+    typeBadge.setBackground(bg(PRIMARY_CONTAINER));
     typeBadge.setPadding(dp(8), dp(4), dp(8), dp(4));
     front.addView(typeBadge, new LinearLayout.LayoutParams(-2, -2));
     TextView questionTitle = label((pageIndex + 1) + ". " + q.optString("title"), 17);
@@ -1480,10 +1483,7 @@ public class MainActivity extends Activity {
     if (!review && !(textComparison && showAnswers) && (!choice(q) || (!exam && multiple(q)))) {
       Button submit = button(exam ? "保存答案" : "提交答案", () -> submit(q));
       submit.setSingleLine(false);
-      GradientDrawable surface = bg(0xffeaf0ff);
-      surface.setStroke(dp(1), 0xffa3b8f4);
-      submit.setBackground(new android.graphics.drawable.RippleDrawable(
-          android.content.res.ColorStateList.valueOf(0x22315cdb), surface, null));
+      stylePrimary(submit);
       submit.setStateListAnimator(null);
       submit.setPadding(dp(12), dp(8), dp(12), dp(8));
       submit.setMinWidth(dp(108));
@@ -1891,7 +1891,7 @@ public class MainActivity extends Activity {
     OverviewPanel content = sheet.panel;
     content.setOrientation(LinearLayout.VERTICAL);
     content.setPadding(dp(12), dp(8), dp(12), dp(8));
-    content.setBackground(bg(Color.WHITE));
+    content.setBackground(surface(this, SURFACE_LOW, 32));
     LinearLayout heading = new LinearLayout(this);
     heading.setGravity(Gravity.CENTER_VERTICAL);
     heading.addView(label("题号总览", 18), new LinearLayout.LayoutParams(0, -2, 1));
@@ -1903,8 +1903,8 @@ public class MainActivity extends Activity {
     }
     heading.addView(button("关闭", () -> content.settle(false)));
     content.addView(heading);
-    content.addView(label(ungradedExam ? "蓝色已作答 · 灰色未答"
-        : "绿 对 · 红 错 · 蓝 未判分 · 灰 未答", 13));
+    content.addView(label(ungradedExam ? "紫色已作答 · 灰色未答"
+        : "绿 对 · 红 错 · 紫 未判分 · 灰 未答", 13));
 
     GridView numbers = new GridView(this);
     content.numbers = numbers;
@@ -1924,17 +1924,17 @@ public class MainActivity extends Activity {
         boolean answered = !answer(q).isEmpty();
         boolean ungraded = ungradedExam || (!exam && !q.has(rightKey()));
         boolean correct = q.optBoolean(exam ? "examRight" : rightKey());
-        int color = 0xffedf0f5;
+        int color = SURFACE_CONTAINER;
         String status = "未答";
         if (answered) {
-          color = ungraded ? 0xffdbe5ff : correct ? 0xffc9f0db : 0xffffd7d7;
+          color = ungraded ? PRIMARY_CONTAINER : correct ? 0xffc9f0db : 0xffffd7d7;
           status = ungraded ? (ungradedExam ? "已作答" : "已作答，未判分") : correct ? "答对" : "答错";
         }
         GradientDrawable tile = bg(color);
-        if (position == index) tile.setStroke(dp(2), 0xff315cdb);
+        if (position == index) tile.setStroke(dp(2), PRIMARY);
         number.setBackground(tile);
         number.setGravity(Gravity.CENTER);
-        number.setTextColor(0xff263650);
+        number.setTextColor(ON_SURFACE);
         number.setTextSize(15);
         number.setText(String.valueOf(position + 1));
         number.setContentDescription("第 " + (position + 1) + " 题，" + status + (position == index ? "，当前题" : ""));
@@ -2144,8 +2144,8 @@ public class MainActivity extends Activity {
       Button option = row.option;
       String key = (String) option.getTag();
       boolean selected = draft.contains(key);
-      int background = selected ? 0xffdbe5ff : 0xfff3f5f9;
-      int foreground = 0xff263650;
+      int background = selected ? PRIMARY_CONTAINER : SURFACE_LOW;
+      int foreground = ON_SURFACE;
       String marker = "";
       if (showResult) {
         if (expectedAnswer.contains(key)) {
@@ -2169,7 +2169,7 @@ public class MainActivity extends Activity {
       }
       option.setSelected(selected);
       option.setTextColor(foreground);
-      option.setBackground(bg(background));
+      option.setBackground(surface(this, background, selected ? 24 : 14));
     }
   }
 
@@ -2241,9 +2241,7 @@ public class MainActivity extends Activity {
     row.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
     row.setMinHeight(dp(48));
     row.setPaddingRelative(dp(14), dp(8), dp(14), dp(8));
-    row.setBackground(
-        new android.graphics.drawable.RippleDrawable(
-            android.content.res.ColorStateList.valueOf(0x22315cdb), bg(background), null));
+    row.setBackground(clickable(surface(this, background, 14)));
     LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(-1, -2);
     layout.bottomMargin = dp(6);
     box.addView(row, layout);
@@ -2259,8 +2257,8 @@ public class MainActivity extends Activity {
         });
     settingsRow(
         box, row,
-        destructive ? 0xffa61d2d : 0xff263650,
-        destructive ? 0xffffeff0 : 0xfff3f5f9);
+        destructive ? 0xffa61d2d : ON_SURFACE,
+        destructive ? 0xffffeff0 : SURFACE_LOW);
   }
 
   void toggle(LinearLayout box, String title, String key) {
@@ -2272,7 +2270,7 @@ public class MainActivity extends Activity {
           prefs.edit().putBoolean(key, v).apply();
           orders.clear();
         });
-    settingsRow(box, s, 0xff263650, 0xfff3f5f9);
+    settingsRow(box, s, ON_SURFACE, SURFACE_LOW);
   }
 
   boolean shuffleOptions(JSONObject q) {
@@ -2409,7 +2407,7 @@ public class MainActivity extends Activity {
     repo.setHint("GitHub 账号/仓库");
     repo.setSingleLine(true);
     repo.setText(prefs.getString("repo", BuildConfig.UPDATE_REPO));
-    settingsRow(box, repo, 0xff263650, 0xfff3f5f9);
+    settingsRow(box, repo, ON_SURFACE, SURFACE_LOW);
     settingsAction(
         box, null, "检查更新", false,
         () -> {

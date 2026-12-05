@@ -1,5 +1,7 @@
 package com.pickq;
 
+import static com.pickq.ExpressiveTheme.*;
+
 import android.graphics.Color;
 import android.text.InputType;
 import android.view.Gravity;
@@ -21,19 +23,19 @@ final class PracticeAnswerViews {
     field.setMinHeight(activity.dp(168));
     field.setPadding(activity.dp(16), activity.dp(14), activity.dp(16), activity.dp(14));
     field.setTextSize(16);
-    field.setTextColor(0xff263650);
+    field.setTextColor(ON_SURFACE);
     field.setBackground(activity.bg(Color.WHITE));
     field.setHint("在此填写答案");
   }
 
   static void addExplanation(MainActivity activity, LinearLayout body, String explanation) {
     if (explanation.trim().isEmpty()) return;
-    addCard(activity, body, "解析", explanation, 0xff263650);
+    addCard(activity, body, "解析", explanation, ON_SURFACE);
   }
 
   static void addComparison(MainActivity activity, LinearLayout body, String submitted, String reference) {
     CharSequence[] compared = AnswerDifferences.highlight(submitted, reference);
-    addCard(activity, body, "你的答案", submitted.trim().isEmpty() ? "未作答" : compared[0], 0xff315cba);
+    addCard(activity, body, "你的答案", submitted.trim().isEmpty() ? "未作答" : compared[0], PRIMARY);
     addCard(activity, body, "参考答案", reference.trim().isEmpty() ? "未提供" : compared[1], 0xff14683c);
   }
 

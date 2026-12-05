@@ -1,5 +1,7 @@
 package com.pickq;
 
+import static com.pickq.ExpressiveTheme.*;
+
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -46,9 +48,9 @@ final class ExamHistory {
       LinearLayout card = new LinearLayout(activity);
       card.setOrientation(LinearLayout.VERTICAL);
       card.setPadding(activity.dp(4), activity.dp(4), activity.dp(4), activity.dp(4));
-      card.setBackground(activity.bg(android.graphics.Color.WHITE));
+      card.setBackground(activity.bg(ExpressiveTheme.SURFACE_LOWEST));
       TextView score = activity.label(record.optString("score") + " / " + record.optString("total") + " 分", 22);
-      score.setTextColor(0xff315cba);
+      score.setTextColor(PRIMARY);
       score.setPadding(activity.dp(12), activity.dp(8), activity.dp(12), 0);
       card.addView(score);
       card.addView(activity.label(format.format(new Date(record.optLong("time"))) + "\n已答 "

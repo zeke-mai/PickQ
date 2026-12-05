@@ -1,5 +1,7 @@
 package com.pickq;
 
+import static com.pickq.ExpressiveTheme.*;
+
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -47,7 +49,7 @@ final class CutQuestions {
       empty = false;
       LinearLayout row = new LinearLayout(activity);
       row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-      row.setBackground(activity.bg(android.graphics.Color.WHITE));
+      row.setBackground(activity.bg(ExpressiveTheme.SURFACE_LOWEST));
       TextView title = activity.label(question.optString("title"), 15);
       title.setMaxLines(2);
       title.setEllipsize(android.text.TextUtils.TruncateAt.END);

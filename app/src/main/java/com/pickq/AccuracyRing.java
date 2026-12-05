@@ -1,8 +1,9 @@
 package com.pickq;
 
+import static com.pickq.ExpressiveTheme.*;
+
 import android.graphics.Canvas;
 import android.graphics.Paint;
-import android.graphics.Typeface;
 import android.view.Gravity;
 import android.widget.FrameLayout;
 import android.widget.TextView;
@@ -24,9 +25,9 @@ final class AccuracyRing extends FrameLayout {
 
     TextView value = new TextView(activity);
     value.setText(percent);
-    value.setTextColor(0xff244da8);
+    value.setTextColor(ON_PRIMARY_CONTAINER);
     value.setTextSize(large ? 26 : 13);
-    value.setTypeface(Typeface.DEFAULT_BOLD);
+    emphasize(value, 700);
     value.setGravity(Gravity.CENTER);
     value.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
     if (large) value.setTranslationY(-activity.dp(8));
@@ -34,7 +35,7 @@ final class AccuracyRing extends FrameLayout {
     if (large) {
       TextView caption = new TextView(activity);
       caption.setText("正确率");
-      caption.setTextColor(0xff516583);
+      caption.setTextColor(ON_SURFACE_VARIANT);
       caption.setTextSize(13);
       caption.setGravity(Gravity.CENTER);
       caption.setTranslationY(activity.dp(18));
@@ -49,15 +50,15 @@ final class AccuracyRing extends FrameLayout {
     float radius = Math.min(x, y) - stroke;
     if (radius <= 0) return;
     paint.setStyle(Paint.Style.FILL);
-    paint.setColor(0xfff5f8ff);
+    paint.setColor(SURFACE_LOW);
     canvas.drawCircle(x, y, radius, paint);
     paint.setStyle(Paint.Style.STROKE);
     paint.setStrokeWidth(stroke);
     paint.setStrokeCap(Paint.Cap.ROUND);
-    paint.setColor(0xffe2eafa);
+    paint.setColor(SURFACE_HIGH);
     canvas.drawCircle(x, y, radius, paint);
     if (fraction > 0) {
-      paint.setColor(0xff3564db);
+      paint.setColor(PRIMARY);
       canvas.drawArc(x - radius, y - radius, x + radius, y + radius, -90, 360 * fraction, false, paint);
     }
   }

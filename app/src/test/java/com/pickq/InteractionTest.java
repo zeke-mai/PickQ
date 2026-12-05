@@ -252,7 +252,7 @@ public class InteractionTest {
     assertEquals("第 3 题，未答", unanswered.getContentDescription());
     assertEquals(0xffc9f0db, ((GradientDrawable) correct.getBackground()).getColor().getDefaultColor());
     assertEquals(0xffffd7d7, ((GradientDrawable) wrong.getBackground()).getColor().getDefaultColor());
-    assertEquals(0xffedf0f5, ((GradientDrawable) unanswered.getBackground()).getColor().getDefaultColor());
+    assertEquals(ExpressiveTheme.SURFACE_CONTAINER, ((GradientDrawable) unanswered.getBackground()).getColor().getDefaultColor());
     numbers.performItemClick(null, 3, 3);
     settle();
     assertNull(activity.questionOverview);
@@ -286,7 +286,7 @@ public class InteractionTest {
     GridView numbers = overviewNumbers();
     View answered = numbers.getAdapter().getView(0, null, numbers);
     assertEquals("第 1 题，已作答，当前题", answered.getContentDescription());
-    assertEquals(0xffdbe5ff, ((GradientDrawable) answered.getBackground()).getColor().getDefaultColor());
+    assertEquals(ExpressiveTheme.PRIMARY_CONTAINER, ((GradientDrawable) answered.getBackground()).getColor().getDefaultColor());
     activity.questionOverview.dismiss();
   }
 
