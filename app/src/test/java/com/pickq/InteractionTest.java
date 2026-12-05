@@ -840,6 +840,24 @@ public class InteractionTest {
   }
 
   @Test
+  public void homeImportFloatsOverTheListAndOpensFilePicker() {
+    activity.home();
+    ViewGroup layer = (ViewGroup) activity.root.getChildAt(1);
+    View list = layer.getChildAt(0);
+    View fab = layer.getChildAt(1);
+    assertTrue(list instanceof android.widget.ScrollView);
+    assertTrue(fab instanceof android.widget.ImageButton);
+    assertEquals("导入题库", fab.getContentDescription());
+    android.widget.FrameLayout.LayoutParams placement =
+        (android.widget.FrameLayout.LayoutParams) fab.getLayoutParams();
+    assertEquals(Gravity.BOTTOM | Gravity.END, placement.gravity);
+    assertTrue(list.getPaddingBottom() >= placement.height + placement.bottomMargin);
+    assertTrue(fab.performClick());
+    assertEquals(android.content.Intent.ACTION_OPEN_DOCUMENT,
+        shadowOf(activity).getNextStartedActivity().getAction());
+  }
+
+  @Test
   public void correctAnswerStartsAutomaticTurnWithin120Milliseconds() {
     activity.prefs.edit().putBoolean("auto", true).commit();
     activity.startPractice(false);

@@ -304,10 +304,6 @@ public class MainActivity extends Activity {
   void home() {
     screen = "home";
     shell("我的题库");
-    Button add = button("＋", this::chooseQuestionFile);
-    add.setContentDescription("导入题库");
-    stylePrimary(add);
-    bar.addView(add);
     Button menu = button("⋮", this::settings);
     menu.setContentDescription("设置");
     bar.addView(menu);
@@ -319,9 +315,6 @@ public class MainActivity extends Activity {
     ExpressiveTheme.title(count, 34);
     count.setTextColor(palette.onPrimaryContainer);
     hero.addView(count);
-    Button importButton = button("导入题库", this::chooseQuestionFile);
-    stylePrimary(importButton);
-    hero.addView(importButton);
     body.addView(hero);
     animateArrival(hero, dp(12));
     body.addView(label("文件夹", 18));
@@ -334,6 +327,34 @@ public class MainActivity extends Activity {
     body.addView(label("未分组题库", 18));
     for (JSONObject item : sortedBanks()) if (item.optString("folder").isEmpty()) bankCard(item);
     cloudCard();
+    addImportFab();
+  }
+
+  private void addImportFab() {
+    ScrollView list = (ScrollView) body.getParent();
+    root.removeView(list);
+    FrameLayout layer = new FrameLayout(this);
+    root.addView(layer, new LinearLayout.LayoutParams(-1, 0, 1));
+    list.setPadding(0, 0, 0, dp(80));
+    list.setClipToPadding(false);
+    layer.addView(list, new FrameLayout.LayoutParams(-1, -1));
+
+    ImageButton add = new ImageButton(this);
+    add.setImageResource(R.drawable.ic_add);
+    add.setImageTintList(android.content.res.ColorStateList.valueOf(palette.onPrimaryContainer));
+    add.setScaleType(ImageView.ScaleType.CENTER);
+    add.setPadding(0, 0, 0, 0);
+    add.setBackground(clickable(this, surface(this, palette.primaryContainer, 16)));
+    add.setStateListAnimator(null);
+    add.setElevation(dp(6));
+    add.setContentDescription("导入题库");
+    add.setTooltipText("导入题库");
+    add.setOnClickListener(v -> chooseQuestionFile());
+    FrameLayout.LayoutParams placement =
+        new FrameLayout.LayoutParams(dp(56), dp(56), Gravity.BOTTOM | Gravity.END);
+    placement.setMarginEnd(dp(4));
+    placement.bottomMargin = dp(8);
+    layer.addView(add, placement);
   }
 
   private void chooseQuestionFile() {
