@@ -8,12 +8,14 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 
 final class ExplanationMathView extends WebView {
   private static final String HOST = "pickq-formulas.invalid";
-  private static final String ORIGIN = "https://" + HOST + "/";
+  private static final String PAGE_URL = "https://" + HOST + "/explanation.html";
 
   static boolean hasFormula(String text) {
     int start = text.indexOf("$$");
@@ -28,6 +30,7 @@ final class ExplanationMathView extends WebView {
     getSettings().setAllowFileAccess(false);
     getSettings().setAllowContentAccess(false);
     getSettings().setJavaScriptEnabled(true);
+    byte[] html = document(text).getBytes(StandardCharsets.UTF_8);
     setWebViewClient(new WebViewClient() {
       @Override
       public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -37,6 +40,11 @@ final class ExplanationMathView extends WebView {
       @Override
       public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
         Uri uri = request.getUrl();
+        if (request.isForMainFrame() && PAGE_URL.equals(uri.toString())) {
+          // Each question has its own document, even though the local URL is shared.
+          return new WebResourceResponse("text/html", "UTF-8", 200, "OK",
+              Collections.singletonMap("Cache-Control", "no-store"), new ByteArrayInputStream(html));
+        }
         String path = uri.getPath();
         if ("https".equals(uri.getScheme()) && HOST.equals(uri.getHost()) && path != null) {
           String mime = assetMimeType(path);
@@ -57,7 +65,7 @@ final class ExplanationMathView extends WebView {
         view.requestLayout();
       }
     });
-    loadDataWithBaseURL(ORIGIN, document(text), "text/html", "UTF-8", null);
+    loadUrl(PAGE_URL);
   }
 
   private static String assetMimeType(String path) {
@@ -68,7 +76,7 @@ final class ExplanationMathView extends WebView {
     return null;
   }
 
-  static String document(String text) {
+  private static String document(String text) {
     return """
         <!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">

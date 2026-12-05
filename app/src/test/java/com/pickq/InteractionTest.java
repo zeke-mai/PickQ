@@ -5,11 +5,14 @@ import static org.robolectric.Shadows.shadowOf;
 
 import android.app.AlertDialog;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Looper;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.FrameLayout;
@@ -20,6 +23,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.Map;
 import org.json.*;
 import org.junit.*;
 import org.junit.runner.RunWith;
@@ -108,10 +112,33 @@ public class InteractionTest {
     question.put("response", "AB").put("right", true).put("explanation", explanation);
     activity.startPractice(false);
     View heading = withText(activity.practicePages.get(0).view, "解析");
-    assertTrue(((ViewGroup) heading.getParent()).getChildAt(1) instanceof ExplanationMathView);
-    String document = ExplanationMathView.document(explanation);
+    ExplanationMathView math = (ExplanationMathView) ((ViewGroup) heading.getParent()).getChildAt(1);
+    String url = shadowOf(math).getLastLoadedUrl();
+    assertEquals("https://pickq-formulas.invalid/explanation.html", url);
+    WebResourceResponse page = math.getWebViewClient().shouldInterceptRequest(math, mathRequest(url, true));
+    assertEquals(200, page.getStatusCode());
+    assertEquals("no-store", page.getResponseHeaders().get("Cache-Control"));
+    String document;
+    try (java.io.InputStream stream = page.getData()) {
+      document = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+    }
     assertTrue(document.contains("x &lt; 2\n$$\\frac{1}{2} \\pm \\sqrt{x}$$\n可得结果"));
+    String scriptUrl = Uri.parse(url).buildUpon().path("/render.js").build().toString();
+    WebResourceResponse script = math.getWebViewClient().shouldInterceptRequest(math, mathRequest(scriptUrl, false));
+    assertEquals("application/javascript", script.getMimeType());
+    script.getData().close();
     assertFalse(ExplanationMathView.hasFormula("未闭合 $$x"));
+  }
+
+  private WebResourceRequest mathRequest(String url, boolean mainFrame) {
+    return new WebResourceRequest() {
+      @Override public Uri getUrl() { return Uri.parse(url); }
+      @Override public boolean isForMainFrame() { return mainFrame; }
+      @Override public boolean isRedirect() { return false; }
+      @Override public boolean hasGesture() { return false; }
+      @Override public String getMethod() { return "GET"; }
+      @Override public Map<String, String> getRequestHeaders() { return java.util.Collections.emptyMap(); }
+    };
   }
 
   @Test
