@@ -697,7 +697,9 @@ public class InteractionTest {
     JSONObject cut = activity.bank.getJSONArray("questions").getJSONObject(0);
     cut.put("response", "AB").put("right", true).put("wrong", 2);
     activity.startPractice(false);
-    View action = withText(activity.bar, "斩题");
+    View action = activity.bar.findViewById(R.id.cut_question);
+    assertTrue(action instanceof android.widget.ImageButton);
+    assertEquals("斩题", action.getContentDescription());
     assertEquals(activity.bar.indexOfChild(activity.bar.findViewById(R.id.page_settings)) - 1,
         activity.bar.indexOfChild(action));
     assertTrue(action.performClick());
@@ -714,7 +716,9 @@ public class InteractionTest {
     setup.dismiss();
     activity.cutQuestions.show();
     assertNotNull(withText(activity.body, cut.getString("title")));
-    assertTrue(withText(activity.body, "恢复").performClick());
+    View restore = withText(activity.body, "恢复");
+    assertEquals("恢复：" + cut.getString("title"), restore.getContentDescription());
+    assertTrue(restore.performClick());
     assertFalse(CutQuestions.contains(cut));
     assertEquals("AB", cut.getString("response"));
     assertEquals(2, cut.getInt("wrong"));

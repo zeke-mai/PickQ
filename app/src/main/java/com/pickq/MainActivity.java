@@ -1304,7 +1304,7 @@ public class MainActivity extends Activity {
     if (!reuse) {
       shell("");
       addBack(mistakePractice && !exam ? "返回错题集" : "返回题库", this::onBackPressed);
-      if (!exam) bar.addView(button("斩题", this::cutCurrentQuestion));
+      if (!exam) bar.addView(cutQuestions.toolbarAction(this::cutCurrentQuestion));
       addSettings("练习设置", this::practiceMenu);
       root.removeViewAt(1);
       practiceExam = exam;
