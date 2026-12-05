@@ -19,13 +19,6 @@ final class CutQuestions {
     return question.optBoolean(KEY);
   }
 
-  int count(JSONArray questions) {
-    int count = 0;
-    for (int i = 0; i < questions.length(); i++)
-      if (contains(questions.optJSONObject(i))) count++;
-    return count;
-  }
-
   boolean setCut(JSONObject question, boolean cut) {
     Object previous = question.opt(KEY);
     activity.put(question, KEY, cut ? Boolean.TRUE : null);

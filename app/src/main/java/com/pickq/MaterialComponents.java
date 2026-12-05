@@ -28,7 +28,6 @@ final class MaterialComponents {
     button.setBackground(new InsetDrawable(
         clickable(activity, surface(activity, activity.palette.surface, 20)), activity.dp(4)));
     button.setContentDescription(description);
-    button.setTooltipText(description);
     button.setLayoutParams(new LinearLayout.LayoutParams(activity.dp(48), activity.dp(48)));
     button.setStateListAnimator(null);
     button.setOnClickListener(view -> action.run());
@@ -66,7 +65,7 @@ final class MaterialComponents {
       boolean first, boolean last, Runnable action) {
     LinearLayout row = new LinearLayout(activity);
     row.setGravity(Gravity.CENTER_VERTICAL);
-    row.setMinimumHeight(activity.dp(72));
+    row.setMinimumHeight(activity.dp(subtitle == null ? 56 : 72));
     row.setPaddingRelative(activity.dp(16), activity.dp(10), activity.dp(16), activity.dp(10));
     row.setBackground(clickable(activity, groupedSurface(activity, background, 24, first, last)));
 
@@ -86,10 +85,12 @@ final class MaterialComponents {
     headline.setTextColor(foreground);
     headline.setPadding(0, 0, 0, 0);
     copy.addView(headline);
-    TextView support = activity.label(subtitle, 14);
-    support.setTextColor(ON_SURFACE_VARIANT);
-    support.setPadding(0, 0, 0, 0);
-    copy.addView(support);
+    if (subtitle != null) {
+      TextView support = activity.label(subtitle, 14);
+      support.setTextColor(ON_SURFACE_VARIANT);
+      support.setPadding(0, 0, 0, 0);
+      copy.addView(support);
+    }
     row.addView(copy, new LinearLayout.LayoutParams(0, -2, 1));
 
     ImageView trailing = decorativeIcon(activity, R.drawable.ic_chevron_end, ON_SURFACE_VARIANT);
@@ -97,7 +98,7 @@ final class MaterialComponents {
         new LinearLayout.LayoutParams(activity.dp(24), activity.dp(24));
     trailingLayout.setMarginStart(activity.dp(12));
     row.addView(trailing, trailingLayout);
-    row.setContentDescription(title + "，" + subtitle);
+    row.setContentDescription(subtitle == null ? title : title + "，" + subtitle);
     copy.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
     row.setOnClickListener(view -> action.run());
     row.setFocusable(true);

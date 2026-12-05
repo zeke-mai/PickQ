@@ -302,7 +302,7 @@ public class MainActivity extends Activity {
     List<JSONObject> ungrouped = new ArrayList<>();
     for (JSONObject item : items) if (item.optString("folder").isEmpty()) ungrouped.add(item);
     bankList(ungrouped);
-    if (banks.length() == 0) body.addView(label("点击右下角的 + 导入题库", 15));
+    if (banks.length() == 0) body.addView(label("暂无题库", 15));
     cloudCard();
     addImportFab();
   }
@@ -325,7 +325,6 @@ public class MainActivity extends Activity {
     add.setStateListAnimator(null);
     add.setElevation(dp(6));
     add.setContentDescription("导入题库");
-    add.setTooltipText("导入题库");
     add.setOnClickListener(v -> chooseQuestionFile());
     FrameLayout.LayoutParams placement =
         new FrameLayout.LayoutParams(dp(56), dp(56), Gravity.BOTTOM | Gravity.END);
@@ -669,7 +668,7 @@ public class MainActivity extends Activity {
 
   void cloudCard() {
     MaterialComponents.listItem(this,
-        "云端题库", "即将开放", 0, palette.surfaceContainer, ON_SURFACE, true, true,
+        "云端题库", null, 0, palette.surfaceContainer, ON_SURFACE, true, true,
         () ->
             new AlertDialog.Builder(this)
                 .setTitle("云端题库")
@@ -1058,23 +1057,22 @@ public class MainActivity extends Activity {
     addBack("返回主界面", this::home);
     addSettings("题库设置", this::bankSettings);
     MaterialComponents.section(this, "练习", null);
-    bankAction("顺序练习", "继续上次进度 · 即时解析", palette.primaryContainer, true, false,
+    bankAction("顺序练习", palette.primaryContainer, true, false,
         () -> startPractice(false));
-    bankAction("随机练习", "随机题序 · 继续上次进度", palette.primaryContainer, false, true,
+    bankAction("随机练习", palette.primaryContainer, false, true,
         () -> startPractice(true));
     MaterialComponents.section(this, "考试", null);
-    bankAction("模拟考试", "按题型抽题 · 交卷后查看答案", palette.secondaryContainer, true, false,
+    bankAction("模拟考试", palette.secondaryContainer, true, false,
         examFlow::setup);
-    bankAction("考试记录", "查看历次模拟考试成绩", palette.secondaryContainer, false, true,
+    bankAction("考试记录", palette.secondaryContainer, false, true,
         examFlow::showHistory);
     MaterialComponents.section(this, "题目管理", null);
-    bankAction("错题集", "查看累计错题与错误次数", palette.surfaceLow, true, false, this::wrongPage);
-    bankAction("斩题库", cutQuestions.count(bank.optJSONArray("questions")) + " 题 · 可随时恢复",
-        palette.surfaceLow, false, true, cutQuestions::show);
+    bankAction("错题集", palette.surfaceLow, true, false, this::wrongPage);
+    bankAction("斩题库", palette.surfaceLow, false, true, cutQuestions::show);
   }
 
-  private void bankAction(String title, String detail, int tone, boolean first, boolean last, Runnable action) {
-    MaterialComponents.listItem(this, title, detail, 0, tone, ON_SURFACE, first, last, action);
+  private void bankAction(String title, int tone, boolean first, boolean last, Runnable action) {
+    MaterialComponents.listItem(this, title, null, 0, tone, ON_SURFACE, first, last, action);
   }
 
   boolean randomPractice;

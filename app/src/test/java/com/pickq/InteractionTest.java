@@ -852,6 +852,8 @@ public class InteractionTest {
     assertEquals("题库设置", settings.getContentDescription());
     assertEquals("返回主界面", activity.bar.getChildAt(0).getContentDescription());
     View practice = (View) withText(activity.body, "顺序练习").getParent().getParent();
+    assertEquals("顺序练习", practice.getContentDescription());
+    assertNull(withText(practice, "继续上次进度 · 即时解析"));
     assertTrue(practice.performClick());
     assertEquals("practice", activity.screen);
   }
@@ -865,6 +867,7 @@ public class InteractionTest {
     assertTrue(list instanceof android.widget.ScrollView);
     assertTrue(fab instanceof android.widget.ImageButton);
     assertEquals("导入题库", fab.getContentDescription());
+    assertNull(fab.getTooltipText());
     android.widget.FrameLayout.LayoutParams placement =
         (android.widget.FrameLayout.LayoutParams) fab.getLayoutParams();
     assertEquals(Gravity.BOTTOM | Gravity.END, placement.gravity);
