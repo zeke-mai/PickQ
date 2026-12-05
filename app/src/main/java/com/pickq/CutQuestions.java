@@ -3,11 +3,12 @@ package com.pickq;
 import static com.pickq.ExpressiveTheme.*;
 
 import android.content.res.ColorStateList;
-import android.graphics.drawable.InsetDrawable;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.widget.Button;
-import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.util.ArrayList;
@@ -35,12 +36,17 @@ final class CutQuestions {
     return false;
   }
 
-  ImageButton toolbarAction(Runnable cut) {
-    ImageButton action = MaterialComponents.iconButton(activity, R.drawable.ic_content_cut, "斩题", cut);
+  Button toolbarAction(Runnable cut) {
+    Button action = activity.button("斩", cut);
     action.setId(R.id.cut_question);
-    action.setImageTintList(ColorStateList.valueOf(activity.palette.onPrimaryContainer));
-    action.setBackground(new InsetDrawable(
-        clickable(activity, surface(activity, activity.palette.primaryContainer, 20)), activity.dp(4)));
+    action.setContentDescription("斩题");
+    action.setTextColor(activity.palette.primary);
+    action.setTextSize(18);
+    action.setPadding(0, 0, 0, 0);
+    action.setGravity(Gravity.CENTER);
+    action.setBackground(new RippleDrawable(
+        ColorStateList.valueOf(activity.palette.ripple), null, new ColorDrawable(Color.WHITE)));
+    action.setLayoutParams(new LinearLayout.LayoutParams(activity.dp(48), activity.dp(48)));
     return action;
   }
 

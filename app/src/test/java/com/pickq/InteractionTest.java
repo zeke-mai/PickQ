@@ -737,8 +737,8 @@ public class InteractionTest {
     JSONObject cut = activity.bank.getJSONArray("questions").getJSONObject(0);
     cut.put("response", "AB").put("right", true).put("wrong", 2);
     activity.startPractice(false);
-    View action = activity.bar.findViewById(R.id.cut_question);
-    assertTrue(action instanceof android.widget.ImageButton);
+    Button action = activity.bar.findViewById(R.id.cut_question);
+    assertEquals("斩", action.getText().toString());
     assertEquals("斩题", action.getContentDescription());
     assertEquals(activity.bar.indexOfChild(activity.bar.findViewById(R.id.page_settings)) - 1,
         activity.bar.indexOfChild(action));
