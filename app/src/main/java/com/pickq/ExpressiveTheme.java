@@ -4,8 +4,6 @@ import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
-import android.util.TypedValue;
-import android.view.View;
 import android.widget.TextView;
 
 final class ExpressiveTheme {
@@ -15,8 +13,6 @@ final class ExpressiveTheme {
   static final int ON_PRIMARY_CONTAINER = 0xff28135e;
   static final int SECONDARY_CONTAINER = 0xffe8e3f3;
   static final int ON_SECONDARY_CONTAINER = 0xff352d48;
-  static final int TERTIARY_CONTAINER = 0xfffbdceb;
-  static final int ON_TERTIARY_CONTAINER = 0xff53233c;
   static final int SURFACE = 0xfffcf8ff;
   static final int SURFACE_LOWEST = 0xffffffff;
   static final int SURFACE_LOW = 0xfff6f0fa;
@@ -33,7 +29,7 @@ final class ExpressiveTheme {
     ROSE("蔷薇红", 0xff984567, 0xff532139, R.style.PickQPaletteRose);
 
     final String label;
-    final int primary, primaryContainer, onPrimaryContainer, secondaryContainer, tertiaryContainer;
+    final int primary, primaryContainer, onPrimaryContainer, secondaryContainer;
     final int surface, surfaceLow, surfaceContainer, surfaceHigh, outline, outlineVariant, ripple;
     final int nativeStyle;
 
@@ -45,8 +41,6 @@ final class ExpressiveTheme {
       boolean original = nativeStyle == R.style.PickQPaletteLavender;
       primaryContainer = original ? PRIMARY_CONTAINER : tint(primary, 0.16f);
       secondaryContainer = original ? SECONDARY_CONTAINER : tint(primary, 0.10f);
-      tertiaryContainer = original ? TERTIARY_CONTAINER
-          : tint(primary == 0xff984567 ? 0xff745010 : 0xff984567, 0.16f);
       surface = original ? SURFACE : tint(primary, 0.025f);
       surfaceLow = original ? SURFACE_LOW : tint(primary, 0.055f);
       surfaceContainer = original ? SURFACE_CONTAINER : tint(primary, 0.075f);
@@ -97,16 +91,4 @@ final class ExpressiveTheme {
     }
   }
 
-  static void title(TextView text, int size) {
-    text.setTextSize(TypedValue.COMPLEX_UNIT_SP, size);
-    emphasize(text, 650);
-  }
-
-  static void animateArrival(View view, int offset) {
-    if (!android.animation.ValueAnimator.areAnimatorsEnabled()) return;
-    view.setTranslationY(offset);
-    view.setAlpha(0.85f);
-    view.animate().translationY(0).alpha(1f).setDuration(300)
-        .setInterpolator(new android.view.animation.OvershootInterpolator(0.65f));
-  }
 }

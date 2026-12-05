@@ -1,0 +1,4 @@
+<resources>
+    <item name="page_settings" type="id" />
+    <item name="question_overview_grid" type="id" />
+</resources>

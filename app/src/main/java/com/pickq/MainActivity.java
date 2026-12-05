@@ -220,7 +220,7 @@ public class MainActivity extends Activity {
     b.setMinHeight(dp(48));
     b.setMinimumHeight(dp(48));
     b.setPadding(dp(16), dp(10), dp(16), dp(10));
-    b.setBackground(clickable(this, outlined(this, palette.secondaryContainer, 24, false)));
+    b.setBackground(clickable(this, outlined(this, palette.surface, 24, false)));
     LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(-2, -2);
     layout.setMarginStart(dp(6));
     layout.setMarginEnd(dp(2));
@@ -230,8 +230,13 @@ public class MainActivity extends Activity {
   }
 
   void stylePrimary(Button button) {
-    button.setTextColor(ON_PRIMARY);
-    button.setBackground(clickable(this, surface(this, palette.primary, 24)));
+    int[][] states = {{-android.R.attr.state_enabled}, {}};
+    button.setTextColor(new android.content.res.ColorStateList(
+        states, new int[] {ON_SURFACE_VARIANT, ON_PRIMARY}));
+    android.graphics.drawable.StateListDrawable shape = new android.graphics.drawable.StateListDrawable();
+    shape.addState(states[0], surface(this, palette.surfaceContainer, 24));
+    shape.addState(states[1], clickable(this, surface(this, palette.primary, 24)));
+    button.setBackground(shape);
   }
 
   void shell(String title) {
@@ -245,13 +250,15 @@ public class MainActivity extends Activity {
     resultStats = null;
     root = new LinearLayout(this);
     root.setOrientation(LinearLayout.VERTICAL);
-    root.setPadding(dp(14), dp(4), dp(14), dp(8));
+    root.setPadding(dp(16), 0, dp(16), dp(8));
     root.setBackgroundColor(palette.surface);
     setContentView(root);
     bar = new LinearLayout(this);
     bar.setGravity(Gravity.CENTER_VERTICAL);
-    bar.setPadding(0, dp(6), 0, dp(12));
-    TextView t = label(title, 24);
+    bar.setMinimumHeight(dp(64));
+    TextView t = label(title, 22);
+    if (!title.isEmpty()) MaterialComponents.markHeading(t);
+    t.setPaddingRelative(dp(8), dp(8), dp(8), dp(8));
     t.setMaxLines(2);
     t.setEllipsize(android.text.TextUtils.TruncateAt.END);
     bar.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
@@ -266,66 +273,36 @@ public class MainActivity extends Activity {
     root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
   }
 
-  void card(String title, String sub, Runnable r) {
-    card(title, sub, palette.surfaceLow, ON_SURFACE, r);
+  void addBack(String description, Runnable navigate) {
+    bar.addView(MaterialComponents.iconButton(this, R.drawable.ic_arrow_back, description, navigate), 0);
   }
 
-  void card(String title, String sub, int tone, int foreground, Runnable r) {
-    LinearLayout c = new LinearLayout(this);
-    c.setOrientation(LinearLayout.VERTICAL);
-    c.setBackground(clickable(this, outlined(this, tone, 22, false)));
-    c.setPadding(dp(8), dp(9), dp(8), dp(12));
-    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-    lp.setMargins(0, dp(6), 0, dp(6));
-    c.setLayoutParams(lp);
-    LinearLayout heading = new LinearLayout(this);
-    heading.setGravity(Gravity.CENTER_VERTICAL);
-    TextView cardTitle = label(title, 19);
-    cardTitle.setTextColor(foreground);
-    cardTitle.setPadding(dp(12), dp(6), dp(8), dp(4));
-    heading.addView(cardTitle, new LinearLayout.LayoutParams(0, -2, 1));
-    TextView arrow = label("›", 24);
-    arrow.setTextColor(foreground);
-    arrow.setGravity(Gravity.CENTER);
-    arrow.setPadding(0, 0, 0, 0);
-    arrow.setBackground(surface(this, SURFACE_LOWEST, 20));
-    arrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-    heading.addView(arrow, new LinearLayout.LayoutParams(dp(36), dp(36)));
-    c.addView(heading);
-    TextView subtitle = label(sub, 13);
-    subtitle.setTextColor(ON_SURFACE_VARIANT);
-    subtitle.setPadding(dp(12), 0, dp(12), dp(4));
-    c.addView(subtitle);
-    c.setOnClickListener(v -> r.run());
-    c.setFocusable(true);
-    body.addView(c);
+  private void addSettings(String description, Runnable action) {
+    ImageButton menu = MaterialComponents.iconButton(this, R.drawable.ic_more_vert, description, action);
+    menu.setId(R.id.page_settings);
+    bar.addView(menu);
   }
 
   void home() {
     screen = "home";
     shell("我的题库");
-    Button menu = button("⋮", this::settings);
-    menu.setContentDescription("设置");
-    bar.addView(menu);
-    LinearLayout hero = new LinearLayout(this);
-    hero.setOrientation(LinearLayout.VERTICAL);
-    hero.setPadding(dp(14), dp(14), dp(14), dp(18));
-    hero.setBackground(surface(this, palette.primaryContainer, 32));
-    TextView count = label(banks.length() + " 个题库", 34);
-    ExpressiveTheme.title(count, 34);
-    count.setTextColor(palette.onPrimaryContainer);
-    hero.addView(count);
-    body.addView(hero);
-    animateArrival(hero, dp(12));
-    body.addView(label("文件夹", 18));
-    body.addView(button("＋ 新建文件夹", () -> createFolder(null)));
-    for (String name : folderNames()) {
+    addSettings("总设置", this::settings);
+    MaterialComponents.section(this, "文件夹", button("新建文件夹", () -> createFolder(null)));
+    List<String> folders = folderNames();
+    List<JSONObject> items = sortedBanks();
+    for (int i = 0; i < folders.size(); i++) {
+      String name = folders.get(i);
       int countInFolder = 0;
-      for (JSONObject item : sortedBanks()) if (name.equals(item.optString("folder"))) countInFolder++;
-      card("▤  " + name, countInFolder + " 个题库", () -> folderPage(name));
+      for (JSONObject item : items) if (name.equals(item.optString("folder"))) countInFolder++;
+      MaterialComponents.listItem(this, name, countInFolder + " 个题库", R.drawable.ic_folder,
+          palette.surfaceContainer, ON_SURFACE, i == 0, i == folders.size() - 1,
+          () -> folderPage(name));
     }
-    body.addView(label("未分组题库", 18));
-    for (JSONObject item : sortedBanks()) if (item.optString("folder").isEmpty()) bankCard(item);
+    MaterialComponents.section(this, "未分组题库", null);
+    List<JSONObject> ungrouped = new ArrayList<>();
+    for (JSONObject item : items) if (item.optString("folder").isEmpty()) ungrouped.add(item);
+    bankList(ungrouped);
+    if (banks.length() == 0) body.addView(label("点击右下角的 + 导入题库", 15));
     cloudCard();
     addImportFab();
   }
@@ -374,18 +351,22 @@ public class MainActivity extends Activity {
     return list;
   }
 
-  void bankCard(JSONObject item) {
-    card(
-        item.optString("name"),
-        item.optJSONArray("questions").length()
-            + " 题 · 导入于 "
-            + android.text.format.DateFormat.format("yyyy-MM-dd HH:mm", item.optLong("imported")),
-        () -> {
-          bank = item;
-          put(bank, "visited", System.currentTimeMillis());
-          save();
-          bankPage();
-        });
+  private void bankList(List<JSONObject> items) {
+    for (int i = 0; i < items.size(); i++) {
+      JSONObject item = items.get(i);
+      MaterialComponents.listItem(this,
+          item.optString("name"),
+          item.optJSONArray("questions").length()
+              + " 题 · 导入于 "
+              + android.text.format.DateFormat.format("yyyy-MM-dd HH:mm", item.optLong("imported")),
+          R.drawable.ic_library, palette.surfaceLow, ON_SURFACE, i == 0, i == items.size() - 1,
+          () -> {
+            bank = item;
+            put(bank, "visited", System.currentTimeMillis());
+            save();
+            bankPage();
+          });
+    }
   }
 
   List<String> folderNames() {
@@ -404,24 +385,18 @@ public class MainActivity extends Activity {
   void folderPage(String name) {
     screen = "folder";
     shell(name);
-    bar.addView(button("‹", () -> home()), 0);
-    bar.getChildAt(0).setContentDescription("返回主界面");
-    bar.addView(
-        button(
-            "⋮",
-            () -> {
-              LinearLayout box = settingsContent();
-              AlertDialog dialog = settingsDialog("文件夹设置", box, "关闭", null);
-              settingsAction(box, dialog, "删除文件夹", true, () -> deleteFolder(name));
-              dialog.show();
-            }));
-    int count = 0;
+    addBack("返回主界面", this::home);
+    addSettings("文件夹设置", () -> {
+      LinearLayout box = settingsContent();
+      AlertDialog dialog = settingsDialog("文件夹设置", box, "关闭", null);
+      settingsAction(box, dialog, "删除文件夹", true, () -> deleteFolder(name));
+      dialog.show();
+    });
+    List<JSONObject> items = new ArrayList<>();
     for (JSONObject item : sortedBanks())
-      if (name.equals(item.optString("folder"))) {
-        bankCard(item);
-        count++;
-      }
-    if (count == 0) body.addView(label("文件夹还是空的，可在题库设置中将题库移入。", 15));
+      if (name.equals(item.optString("folder"))) items.add(item);
+    bankList(items);
+    if (items.isEmpty()) body.addView(label("文件夹还是空的，可在题库设置中将题库移入。", 15));
   }
 
   void deleteFolder(String name) {
@@ -693,10 +668,8 @@ public class MainActivity extends Activity {
   }
 
   void cloudCard() {
-    body.addView(label("云端题库", 16));
-    card(
-        "云端题库 · 即将开放",
-        "刷新同步与导入入口预留",
+    MaterialComponents.listItem(this,
+        "云端题库", "即将开放", 0, palette.surfaceContainer, ON_SURFACE, true, true,
         () ->
             new AlertDialog.Builder(this)
                 .setTitle("云端题库")
@@ -851,7 +824,7 @@ public class MainActivity extends Activity {
     previewReport = report;
     screen = "import";
     shell("导入预览");
-    bar.addView(button("‹", () -> cancelImport()), 0);
+    addBack("取消导入", this::cancelImport);
     root.removeViewAt(1);
     LinearLayout content = new LinearLayout(this);
     content.setOrientation(LinearLayout.VERTICAL);
@@ -890,6 +863,7 @@ public class MainActivity extends Activity {
     root.addView(footer);
     footer.addView(button("取消", () -> cancelImport()));
     importConfirm = button("确认导入", () -> confirmImport());
+    stylePrimary(importConfirm);
     footer.addView(importConfirm, new LinearLayout.LayoutParams(0, -2, 1));
     skipImportDuplicates.setOnCheckedChangeListener((v, checked) -> refreshImportPreview());
     onlyImportIssues.setOnCheckedChangeListener((v, checked) -> refreshImportPreview());
@@ -1081,15 +1055,26 @@ public class MainActivity extends Activity {
   void bankPage() {
     screen = "bank";
     shell(bank.optString("name"));
-    bar.addView(button("‹", () -> home()), 0);
-    bar.getChildAt(0).setContentDescription("返回主界面");
-    bar.addView(button("⋮", () -> bankSettings()));
-    card("顺序练习", "继续上次进度 · 即时解析", palette.primaryContainer, palette.onPrimaryContainer, () -> startPractice(false));
-    card("随机练习", "随机题序 · 继续上次进度", palette.secondaryContainer, ON_SECONDARY_CONTAINER, () -> startPractice(true));
-    card("模拟考试", "按题型抽题 · 交卷后查看答案", palette.tertiaryContainer, ON_TERTIARY_CONTAINER, examFlow::setup);
-    card("考试记录", "查看历次模拟考试成绩", examFlow::showHistory);
-    card("错题集", "查看累计错题与错误次数", () -> wrongPage());
-    card("斩题库", cutQuestions.count(bank.optJSONArray("questions")) + " 题 · 可随时恢复", cutQuestions::show);
+    addBack("返回主界面", this::home);
+    addSettings("题库设置", this::bankSettings);
+    MaterialComponents.section(this, "练习", null);
+    bankAction("顺序练习", "继续上次进度 · 即时解析", palette.primaryContainer, true, false,
+        () -> startPractice(false));
+    bankAction("随机练习", "随机题序 · 继续上次进度", palette.primaryContainer, false, true,
+        () -> startPractice(true));
+    MaterialComponents.section(this, "考试", null);
+    bankAction("模拟考试", "按题型抽题 · 交卷后查看答案", palette.secondaryContainer, true, false,
+        examFlow::setup);
+    bankAction("考试记录", "查看历次模拟考试成绩", palette.secondaryContainer, false, true,
+        examFlow::showHistory);
+    MaterialComponents.section(this, "题目管理", null);
+    bankAction("错题集", "查看累计错题与错误次数", palette.surfaceLow, true, false, this::wrongPage);
+    bankAction("斩题库", cutQuestions.count(bank.optJSONArray("questions")) + " 题 · 可随时恢复",
+        palette.surfaceLow, false, true, cutQuestions::show);
+  }
+
+  private void bankAction(String title, String detail, int tone, boolean first, boolean last, Runnable action) {
+    MaterialComponents.listItem(this, title, detail, 0, tone, ON_SURFACE, first, last, action);
   }
 
   boolean randomPractice;
@@ -1225,9 +1210,7 @@ public class MainActivity extends Activity {
   void wrongPage() {
     screen = "wrong";
     shell("错题集");
-    Button back = button("‹", this::bankPage);
-    back.setContentDescription("返回题库");
-    bar.addView(back, 0);
+    addBack("返回题库", this::bankPage);
     List<JSONObject> mistakes = new ArrayList<>();
     JSONArray qs = bank.optJSONArray("questions");
     for (int i = 0; i < qs.length(); i++) {
@@ -1322,11 +1305,9 @@ public class MainActivity extends Activity {
     screen = "practice";
     if (!reuse) {
       shell("");
-      Button back = button("‹", this::onBackPressed);
-      back.setContentDescription(mistakePractice && !exam ? "返回错题集" : "返回题库");
-      bar.addView(back, 0);
+      addBack(mistakePractice && !exam ? "返回错题集" : "返回题库", this::onBackPressed);
       if (!exam) bar.addView(button("斩题", this::cutCurrentQuestion));
-      bar.addView(button("⋮", () -> practiceMenu()));
+      addSettings("练习设置", this::practiceMenu);
       root.removeViewAt(1);
       practiceExam = exam;
       practiceReview = review;
@@ -1357,16 +1338,16 @@ public class MainActivity extends Activity {
       resultBar.addView(resultStats, new LinearLayout.LayoutParams(0, -2, 1));
       root.addView(resultBar);
       updateProgress();
-      if (exam && !review)
-        resultBar.addView(
-            button(
-                "交卷",
-                () ->
-                    new AlertDialog.Builder(this)
-                        .setMessage("确认交卷？未答题按零分计。")
-                        .setPositiveButton("交卷", (d, w) -> examFlow.finish())
-                        .setNegativeButton("继续答题", null)
-                        .show()));
+      if (exam && !review) {
+        Button finish = button("交卷", () ->
+            new AlertDialog.Builder(this)
+                .setMessage("确认交卷？未答题按零分计。")
+                .setPositiveButton("交卷", (d, w) -> examFlow.finish())
+                .setNegativeButton("继续答题", null)
+                .show());
+        stylePrimary(finish);
+        resultBar.addView(finish);
+      }
     }
     pageRevision++;
     for (PracticePage page : practicePages.values()) {
@@ -1457,7 +1438,7 @@ public class MainActivity extends Activity {
         b.setTag(k);
         b.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams optionLayout = new LinearLayout.LayoutParams(-1, -2);
-        optionLayout.setMargins(0, dp(5), 0, dp(5));
+        optionLayout.setMargins(0, dp(2), 0, 0);
         front.addView(new OptionRow(b), optionLayout);
       }
       refreshOptions(front, q);
@@ -1916,10 +1897,20 @@ public class MainActivity extends Activity {
     OverviewPanel content = sheet.panel;
     content.setOrientation(LinearLayout.VERTICAL);
     content.setPadding(dp(12), dp(8), dp(12), dp(8));
-    content.setBackground(surface(this, palette.surfaceLow, 32));
+    content.setBackground(MaterialComponents.groupedSurface(this, palette.surfaceLow, 28, true, false));
+    View handle = new View(this);
+    handle.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+    handle.setBackground(surface(this, palette.outline, 2));
+    LinearLayout.LayoutParams handleLayout = new LinearLayout.LayoutParams(dp(32), dp(4));
+    handleLayout.gravity = Gravity.CENTER_HORIZONTAL;
+    handleLayout.topMargin = dp(6);
+    handleLayout.bottomMargin = dp(6);
+    content.addView(handle, handleLayout);
     LinearLayout heading = new LinearLayout(this);
     heading.setGravity(Gravity.CENTER_VERTICAL);
-    heading.addView(label("题号总览", 18), new LinearLayout.LayoutParams(0, -2, 1));
+    TextView overviewTitle = label("题号总览", 22);
+    MaterialComponents.markHeading(overviewTitle);
+    heading.addView(overviewTitle, new LinearLayout.LayoutParams(0, -2, 1));
     boolean ungradedExam = exam && !review;
     if (!ungradedExam) {
       LinearLayout.LayoutParams ring = new LinearLayout.LayoutParams(dp(64), dp(64));
@@ -1932,6 +1923,7 @@ public class MainActivity extends Activity {
         : "绿 对 · 红 错 · 主题色 未判分 · 灰 未答", 13));
 
     GridView numbers = new GridView(this);
+    numbers.setId(R.id.question_overview_grid);
     content.numbers = numbers;
     numbers.setNumColumns(GridView.AUTO_FIT);
     numbers.setColumnWidth(dp(48));
@@ -2193,7 +2185,10 @@ public class MainActivity extends Activity {
       }
       option.setSelected(selected);
       option.setTextColor(foreground);
-      option.setBackground(outlined(this, background, selected ? 20 : 14, selected));
+      GradientDrawable choice = MaterialComponents.groupedSurface(this, background, 18,
+          selected || displayedIndex == 1, selected || displayedIndex == options.length());
+      choice.setStroke(dp(selected ? 2 : 1), selected ? palette.primary : palette.outline);
+      option.setBackground(choice);
     }
   }
 
@@ -2265,7 +2260,12 @@ public class MainActivity extends Activity {
     row.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
     row.setMinHeight(dp(48));
     row.setPaddingRelative(dp(14), dp(8), dp(14), dp(8));
-    row.setBackground(clickable(this, outlined(this, background, 14, false)));
+    if (row instanceof EditText) row.setBackground(MaterialComponents.outlinedField(this));
+    else {
+      GradientDrawable surface = surface(this, background, 16);
+      surface.setStroke(dp(1), palette.outlineVariant);
+      row.setBackground(clickable(this, surface));
+    }
     LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(-1, -2);
     layout.bottomMargin = dp(6);
     box.addView(row, layout);

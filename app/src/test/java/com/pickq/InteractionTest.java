@@ -223,8 +223,7 @@ public class InteractionTest {
   }
 
   GridView overviewNumbers() {
-    View close = withText(activity.questionOverview.getWindow().getDecorView(), "关闭");
-    return (GridView) ((ViewGroup) close.getParent().getParent()).getChildAt(2);
+    return activity.questionOverview.findViewById(R.id.question_overview_grid);
   }
 
   @Test
@@ -396,7 +395,7 @@ public class InteractionTest {
     activity.practicePages.get(1).view.findViewWithTag("B").performClick();
     assertEquals("B", activity.pendingAnswers.get(activity.id(inProgress)));
 
-    withText(activity.bar, "⋮").performClick();
+    activity.bar.findViewById(R.id.page_settings).performClick();
     AlertDialog menu = ShadowAlertDialog.getLatestAlertDialog();
     assertTrue(withText(menu.getWindow().getDecorView(), "重新随机").performClick());
     assertFalse(menu.isShowing());
@@ -406,7 +405,7 @@ public class InteractionTest {
     assertEquals(previous, activity.questions);
     assertEquals("A", activity.answer(answered));
 
-    withText(activity.bar, "⋮").performClick();
+    activity.bar.findViewById(R.id.page_settings).performClick();
     menu = ShadowAlertDialog.getLatestAlertDialog();
     withText(menu.getWindow().getDecorView(), "重新随机").performClick();
     ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick();
@@ -694,7 +693,7 @@ public class InteractionTest {
     cut.put("response", "AB").put("right", true).put("wrong", 2);
     activity.startPractice(false);
     View action = withText(activity.bar, "斩题");
-    assertEquals(activity.bar.indexOfChild(withText(activity.bar, "⋮")) - 1,
+    assertEquals(activity.bar.indexOfChild(activity.bar.findViewById(R.id.page_settings)) - 1,
         activity.bar.indexOfChild(action));
     assertTrue(action.performClick());
     assertEquals(3, activity.questions.size());
@@ -837,6 +836,24 @@ public class InteractionTest {
     controller.recreate();
     activity = controller.get();
     assertEquals(ExpressiveTheme.Palette.TEAL, activity.palette);
+  }
+
+  @Test
+  public void groupedLibraryRowsNavigateWithLabeledToolbarActions() {
+    activity.home();
+    View folder = (View) withText(activity.body, "Review").getParent().getParent();
+    assertEquals("Review，1 个题库", folder.getContentDescription());
+    assertTrue(folder.performClick());
+    assertEquals("folder", activity.screen);
+    View bank = (View) withText(activity.body, "Example").getParent().getParent();
+    assertTrue(bank.performClick());
+    assertEquals("bank", activity.screen);
+    View settings = activity.bar.findViewById(R.id.page_settings);
+    assertEquals("题库设置", settings.getContentDescription());
+    assertEquals("返回主界面", activity.bar.getChildAt(0).getContentDescription());
+    View practice = (View) withText(activity.body, "顺序练习").getParent().getParent();
+    assertTrue(practice.performClick());
+    assertEquals("practice", activity.screen);
   }
 
   @Test

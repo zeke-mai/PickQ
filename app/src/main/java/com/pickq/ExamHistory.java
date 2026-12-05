@@ -2,7 +2,6 @@ package com.pickq;
 
 import static com.pickq.ExpressiveTheme.*;
 
-import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.text.DateFormat;
@@ -34,9 +33,7 @@ final class ExamHistory {
   static void show(MainActivity activity) {
     activity.screen = "examHistory";
     activity.shell("考试记录");
-    Button back = activity.button("‹", activity::bankPage);
-    back.setContentDescription("返回题库");
-    activity.bar.addView(back, 0);
+    activity.addBack("返回题库", activity::bankPage);
     JSONArray history = activity.bank.optJSONArray(KEY);
     if (history == null || history.length() == 0) {
       activity.body.addView(activity.label("暂无考试记录", 15));

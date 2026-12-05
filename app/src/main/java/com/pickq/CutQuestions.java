@@ -2,7 +2,6 @@ package com.pickq;
 
 import static com.pickq.ExpressiveTheme.*;
 
-import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import org.json.JSONArray;
@@ -38,9 +37,7 @@ final class CutQuestions {
   void show() {
     activity.screen = "cut";
     activity.shell("斩题库");
-    Button back = activity.button("‹", activity::bankPage);
-    back.setContentDescription("返回题库");
-    activity.bar.addView(back, 0);
+    activity.addBack("返回题库", activity::bankPage);
     JSONArray questions = activity.bank.optJSONArray("questions");
     boolean empty = true;
     for (int i = 0; i < questions.length(); i++) {

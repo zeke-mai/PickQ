@@ -3,7 +3,6 @@ package com.pickq;
 import static com.pickq.ExpressiveTheme.*;
 
 import android.app.AlertDialog;
-import android.graphics.Color;
 import android.view.*;
 import android.widget.*;
 import java.math.BigDecimal;
@@ -221,7 +220,7 @@ final class ExamFlow {
     input.setTextColor(ON_SURFACE);
     input.setPadding(activity.dp(10), activity.dp(8), activity.dp(10), activity.dp(8));
     input.setMinimumHeight(activity.dp(48));
-    input.setBackground(activity.bg(Color.WHITE));
+    input.setBackground(MaterialComponents.outlinedField(activity));
     field.addView(input, new LinearLayout.LayoutParams(-1, -2));
     row.addView(field, new LinearLayout.LayoutParams(0, -2, 1));
     return input;
