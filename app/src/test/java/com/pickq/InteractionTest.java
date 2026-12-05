@@ -102,6 +102,19 @@ public class InteractionTest {
   }
 
   @Test
+  public void answeredQuestionUsesMathRendererForStoredExplanation() throws Exception {
+    JSONObject question = activity.bank.getJSONArray("questions").getJSONObject(0);
+    String explanation = "代入 x < 2\n$$\\frac{1}{2} \\pm \\sqrt{x}$$\n可得结果";
+    question.put("response", "AB").put("right", true).put("explanation", explanation);
+    activity.startPractice(false);
+    View heading = withText(activity.practicePages.get(0).view, "解析");
+    assertTrue(((ViewGroup) heading.getParent()).getChildAt(1) instanceof ExplanationMathView);
+    String document = ExplanationMathView.document(explanation);
+    assertTrue(document.contains("x &lt; 2\n$$\\frac{1}{2} \\pm \\sqrt{x}$$\n可得结果"));
+    assertFalse(ExplanationMathView.hasFormula("未闭合 $$x"));
+  }
+
+  @Test
   public void shuffledLabelsKeepGradingAndFeedbackTiedToOptionContent() throws Exception {
     JSONObject question = activity.bank.getJSONArray("questions").getJSONObject(0);
     question.getJSONObject("options").put("C", "Three");

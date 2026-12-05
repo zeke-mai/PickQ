@@ -5,6 +5,7 @@ import static com.pickq.ExpressiveTheme.*;
 import android.graphics.Color;
 import android.text.InputType;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -30,7 +31,11 @@ final class PracticeAnswerViews {
 
   static void addExplanation(MainActivity activity, LinearLayout body, String explanation) {
     if (explanation.trim().isEmpty()) return;
-    addCard(activity, body, "解析", explanation, ON_SURFACE);
+    if (ExplanationMathView.hasFormula(explanation)) {
+      addCard(activity, body, "解析", new ExplanationMathView(activity, explanation), ON_SURFACE);
+    } else {
+      addCard(activity, body, "解析", explanation, ON_SURFACE);
+    }
   }
 
   static void addComparison(MainActivity activity, LinearLayout body, String submitted, String reference) {
@@ -41,6 +46,14 @@ final class PracticeAnswerViews {
 
   private static void addCard(
       MainActivity activity, LinearLayout body, String title, CharSequence text, int accent) {
+    TextView content = activity.label("", 16);
+    content.setText(text);
+    content.setPadding(0, 0, 0, 0);
+    addCard(activity, body, title, content, accent);
+  }
+
+  private static void addCard(
+      MainActivity activity, LinearLayout body, String title, View content, int accent) {
     LinearLayout card = new LinearLayout(activity);
     card.setOrientation(LinearLayout.VERTICAL);
     card.setBackground(activity.bg(Color.WHITE));
@@ -50,10 +63,7 @@ final class PracticeAnswerViews {
     heading.setPadding(0, 0, 0, activity.dp(8));
     heading.setTypeface(null, android.graphics.Typeface.BOLD);
     card.addView(heading);
-    TextView content = activity.label("", 16);
-    content.setText(text);
-    content.setPadding(0, 0, 0, 0);
-    card.addView(content);
+    card.addView(content, new LinearLayout.LayoutParams(-1, -2));
     body.addView(card, cardLayout(activity));
   }
 

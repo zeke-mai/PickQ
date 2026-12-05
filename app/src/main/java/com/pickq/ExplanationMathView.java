@@ -1,0 +1,94 @@
+package com.pickq;
+
+import android.annotation.SuppressLint;
+import android.graphics.Color;
+import android.net.Uri;
+import android.text.TextUtils;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import java.io.IOException;
+import java.util.Collections;
+
+final class ExplanationMathView extends WebView {
+  private static final String HOST = "pickq-formulas.invalid";
+  private static final String ORIGIN = "https://" + HOST + "/";
+
+  static boolean hasFormula(String text) {
+    int start = text.indexOf("$$");
+    return start >= 0 && text.indexOf("$$", start + 2) >= 0;
+  }
+
+  @SuppressLint("SetJavaScriptEnabled") // Only bundled scripts run. Workbook content is escaped text.
+  ExplanationMathView(MainActivity activity, String text) {
+    super(activity);
+    setBackgroundColor(Color.TRANSPARENT);
+    setVerticalScrollBarEnabled(false);
+    getSettings().setAllowFileAccess(false);
+    getSettings().setAllowContentAccess(false);
+    getSettings().setJavaScriptEnabled(true);
+    setWebViewClient(new WebViewClient() {
+      @Override
+      public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+        return true;
+      }
+
+      @Override
+      public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+        Uri uri = request.getUrl();
+        String path = uri.getPath();
+        if ("https".equals(uri.getScheme()) && HOST.equals(uri.getHost()) && path != null) {
+          String mime = assetMimeType(path);
+          if (mime != null) {
+            try {
+              return new WebResourceResponse(mime, null, activity.getAssets().open("math" + path));
+            } catch (IOException ignored) {
+              // The original equation remains visible if a bundled asset cannot load.
+            }
+          }
+        }
+        return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found",
+            Collections.emptyMap(), null);
+      }
+
+      @Override
+      public void onPageFinished(WebView view, String url) {
+        view.requestLayout();
+      }
+    });
+    loadDataWithBaseURL(ORIGIN, document(text), "text/html", "UTF-8", null);
+  }
+
+  private static String assetMimeType(String path) {
+    if (path.equals("/katex.min.css")) return "text/css";
+    if (path.equals("/katex.min.js") || path.equals("/auto-render.min.js") || path.equals("/render.js"))
+      return "application/javascript";
+    if (path.matches("/fonts/KaTeX_[A-Za-z-]+\\.woff2")) return "font/woff2";
+    return null;
+  }
+
+  static String document(String text) {
+    return """
+        <!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta http-equiv="Content-Security-Policy"
+              content="default-src 'none'; script-src 'self'; font-src 'self'; style-src 'self' 'unsafe-inline'">
+        <link rel="stylesheet" href="katex.min.css">
+        <style>
+          body { margin: 0; color: #201b28; font: 16px/1.5 sans-serif; }
+          main { white-space: pre-wrap; overflow-wrap: anywhere; }
+          .katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+        </style>
+        <script defer src="katex.min.js"></script>
+        <script defer src="auto-render.min.js"></script>
+        <script defer src="render.js"></script>
+        </head><body><main>""" + TextUtils.htmlEncode(text) + "</main></body></html>";
+  }
+
+  @Override
+  protected void onDetachedFromWindow() {
+    super.onDetachedFromWindow();
+    destroy();
+  }
+}
