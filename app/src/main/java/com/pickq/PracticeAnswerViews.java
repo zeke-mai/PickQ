@@ -35,7 +35,7 @@ final class PracticeAnswerViews {
 
   static void addComparison(MainActivity activity, LinearLayout body, String submitted, String reference) {
     CharSequence[] compared = AnswerDifferences.highlight(submitted, reference);
-    addCard(activity, body, "你的答案", submitted.trim().isEmpty() ? "未作答" : compared[0], PRIMARY);
+    addCard(activity, body, "你的答案", submitted.trim().isEmpty() ? "未作答" : compared[0], activity.palette.primary);
     addCard(activity, body, "参考答案", reference.trim().isEmpty() ? "未提供" : compared[1], 0xff14683c);
   }
 

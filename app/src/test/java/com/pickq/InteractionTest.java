@@ -819,6 +819,27 @@ public class InteractionTest {
   }
 
   @Test
+  public void themeSelectionRecolorsTheAppAndSurvivesRecreation() {
+    activity.settings();
+    AlertDialog settings = ShadowAlertDialog.getLatestAlertDialog();
+    assertTrue(withText(settings.getWindow().getDecorView(), "主题颜色 · 薰衣草紫").performClick());
+    AlertDialog picker = ShadowAlertDialog.getLatestAlertDialog();
+    android.widget.RadioButton teal =
+        (android.widget.RadioButton) withText(picker.getWindow().getDecorView(), "松石绿");
+    teal.performClick();
+    assertTrue(teal.isChecked());
+    picker.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+    shadowOf(Looper.getMainLooper()).idle();
+    assertEquals(ExpressiveTheme.Palette.TEAL, activity.palette);
+    assertEquals(activity.palette.surface,
+        ((android.graphics.drawable.ColorDrawable) activity.root.getBackground()).getColor());
+    assertEquals("TEAL", activity.prefs.getString("themePalette", ""));
+    controller.recreate();
+    activity = controller.get();
+    assertEquals(ExpressiveTheme.Palette.TEAL, activity.palette);
+  }
+
+  @Test
   public void correctAnswerStartsAutomaticTurnWithin120Milliseconds() {
     activity.prefs.edit().putBoolean("auto", true).commit();
     activity.startPractice(false);

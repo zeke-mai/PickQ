@@ -19,4 +19,36 @@
         <item name="android:textColorSecondary">#514A5D</item>
         <item name="android:windowBackground">@drawable/dialog_surface</item>
     </style>
+    <style name="PickQDialogBlue" parent="@style/PickQDialog">
+        <item name="android:colorAccent">#255B9F</item>
+        <item name="android:colorControlHighlight">#24255B9F</item>
+    </style>
+    <style name="PickQDialogTeal" parent="@style/PickQDialog">
+        <item name="android:colorAccent">#006A60</item>
+        <item name="android:colorControlHighlight">#24006A60</item>
+    </style>
+    <style name="PickQDialogRose" parent="@style/PickQDialog">
+        <item name="android:colorAccent">#984567</item>
+        <item name="android:colorControlHighlight">#24984567</item>
+    </style>
+    <style name="PickQPaletteLavender">
+        <item name="android:colorAccent">#5543B3</item>
+        <item name="android:colorControlHighlight">#245543B3</item>
+        <item name="android:alertDialogTheme">@style/PickQDialog</item>
+    </style>
+    <style name="PickQPaletteBlue">
+        <item name="android:colorAccent">#255B9F</item>
+        <item name="android:colorControlHighlight">#24255B9F</item>
+        <item name="android:alertDialogTheme">@style/PickQDialogBlue</item>
+    </style>
+    <style name="PickQPaletteTeal">
+        <item name="android:colorAccent">#006A60</item>
+        <item name="android:colorControlHighlight">#24006A60</item>
+        <item name="android:alertDialogTheme">@style/PickQDialogTeal</item>
+    </style>
+    <style name="PickQPaletteRose">
+        <item name="android:colorAccent">#984567</item>
+        <item name="android:colorControlHighlight">#24984567</item>
+        <item name="android:alertDialogTheme">@style/PickQDialogRose</item>
+    </style>
 </resources>

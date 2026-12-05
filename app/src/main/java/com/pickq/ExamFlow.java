@@ -42,7 +42,7 @@ final class ExamFlow {
     int decimal = numeric | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL;
     CheckBox autoScore = new CheckBox(activity);
     autoScore.setText("按总分自动分配");
-    activity.settingsRow(box, autoScore, ON_SURFACE, SURFACE_LOW);
+    activity.settingsRow(box, autoScore, ON_SURFACE, activity.palette.surfaceLow);
     LinearLayout totalRow = new LinearLayout(activity);
     EditText examTotal = examField(totalRow, "试卷总分（最多两位小数）", "100", decimal);
     TextView allocationHint = activity.label("每题尽量同分，余下的分值按题型顺序以 0.01 分补齐。", 13);
@@ -58,7 +58,7 @@ final class ExamFlow {
       LinearLayout card = new LinearLayout(activity);
       card.setOrientation(LinearLayout.VERTICAL);
       card.setPadding(activity.dp(12), activity.dp(10), activity.dp(12), activity.dp(12));
-      card.setBackground(activity.bg(SURFACE_LOW));
+      card.setBackground(activity.bg(activity.palette.surfaceLow));
       LinearLayout.LayoutParams cardLayout = new LinearLayout.LayoutParams(-1, -2);
       cardLayout.topMargin = activity.dp(8);
       box.addView(card, cardLayout);
@@ -70,8 +70,8 @@ final class ExamFlow {
       title.setPadding(0, 0, activity.dp(8), 0);
       heading.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
       TextView badge = activity.label("共 " + available + " 题", 12);
-      badge.setTextColor(PRIMARY);
-      badge.setBackground(activity.bg(PRIMARY_CONTAINER));
+      badge.setTextColor(activity.palette.primary);
+      badge.setBackground(activity.bg(activity.palette.primaryContainer));
       badge.setPadding(activity.dp(8), activity.dp(4), activity.dp(8), activity.dp(4));
       heading.addView(badge);
       card.addView(heading);
@@ -277,8 +277,8 @@ final class ExamFlow {
     LinearLayout box = activity.settingsContent();
     TextView result = activity.label(scoreText(score) + " / " + scoreText(total) + " 分", 26);
     result.setGravity(Gravity.CENTER);
-    result.setTextColor(PRIMARY);
-    result.setBackground(activity.bg(PRIMARY_CONTAINER));
+    result.setTextColor(activity.palette.primary);
+    result.setBackground(activity.bg(activity.palette.primaryContainer));
     box.addView(result, new LinearLayout.LayoutParams(-1, -2));
     activity.settingsDialog("考试成绩", box, "查看试卷", null).show();
   }

@@ -13,9 +13,11 @@ final class AccuracyRing extends FrameLayout {
   private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
   private final float fraction;
   private final float stroke;
+  private final Palette palette;
 
   AccuracyRing(MainActivity activity, int right, int done, boolean large) {
     super(activity);
+    palette = activity.palette;
     setWillNotDraw(false);
     fraction = done == 0 ? 0f : (float) right / done;
     stroke = activity.dp(large ? 9 : 4);
@@ -25,7 +27,7 @@ final class AccuracyRing extends FrameLayout {
 
     TextView value = new TextView(activity);
     value.setText(percent);
-    value.setTextColor(ON_PRIMARY_CONTAINER);
+    value.setTextColor(palette.onPrimaryContainer);
     value.setTextSize(large ? 26 : 13);
     emphasize(value, 700);
     value.setGravity(Gravity.CENTER);
@@ -50,15 +52,15 @@ final class AccuracyRing extends FrameLayout {
     float radius = Math.min(x, y) - stroke;
     if (radius <= 0) return;
     paint.setStyle(Paint.Style.FILL);
-    paint.setColor(SURFACE_LOW);
+    paint.setColor(palette.surfaceLow);
     canvas.drawCircle(x, y, radius, paint);
     paint.setStyle(Paint.Style.STROKE);
     paint.setStrokeWidth(stroke);
     paint.setStrokeCap(Paint.Cap.ROUND);
-    paint.setColor(SURFACE_HIGH);
+    paint.setColor(palette.surfaceHigh);
     canvas.drawCircle(x, y, radius, paint);
     if (fraction > 0) {
-      paint.setColor(PRIMARY);
+      paint.setColor(palette.primary);
       canvas.drawArc(x - radius, y - radius, x + radius, y + radius, -90, 360 * fraction, false, paint);
     }
   }
