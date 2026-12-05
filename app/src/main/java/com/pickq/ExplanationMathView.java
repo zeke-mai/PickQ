@@ -64,7 +64,7 @@ final class ExplanationMathView extends WebView {
     if (path.equals("/katex.min.css")) return "text/css";
     if (path.equals("/katex.min.js") || path.equals("/auto-render.min.js") || path.equals("/render.js"))
       return "application/javascript";
-    if (path.matches("/fonts/KaTeX_[A-Za-z-]+\\.woff2")) return "font/woff2";
+    if (path.matches("/fonts/KaTeX_[A-Za-z0-9-]+\\.woff2")) return "font/woff2";
     return null;
   }
 
