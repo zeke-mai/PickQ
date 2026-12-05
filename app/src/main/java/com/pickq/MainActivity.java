@@ -1057,22 +1057,18 @@ public class MainActivity extends Activity {
     addBack("返回主界面", this::home);
     addSettings("题库设置", this::bankSettings);
     MaterialComponents.section(this, "练习", null);
-    bankAction("顺序练习", palette.primaryContainer, true, false,
-        () -> startPractice(false));
-    bankAction("随机练习", palette.primaryContainer, false, true,
-        () -> startPractice(true));
+    bankAction("顺序练习", true, false, () -> startPractice(false));
+    bankAction("随机练习", false, true, () -> startPractice(true));
     MaterialComponents.section(this, "考试", null);
-    bankAction("模拟考试", palette.secondaryContainer, true, false,
-        examFlow::setup);
-    bankAction("考试记录", palette.secondaryContainer, false, true,
-        examFlow::showHistory);
+    bankAction("模拟考试", true, false, examFlow::setup);
+    bankAction("考试记录", false, true, examFlow::showHistory);
     MaterialComponents.section(this, "题目管理", null);
-    bankAction("错题集", palette.surfaceLow, true, false, this::wrongPage);
-    bankAction("斩题库", palette.surfaceLow, false, true, cutQuestions::show);
+    bankAction("错题集", true, false, this::wrongPage);
+    bankAction("斩题库", false, true, cutQuestions::show);
   }
 
-  private void bankAction(String title, int tone, boolean first, boolean last, Runnable action) {
-    MaterialComponents.listItem(this, title, null, 0, tone, ON_SURFACE, first, last, action);
+  private void bankAction(String title, boolean first, boolean last, Runnable action) {
+    MaterialComponents.listItem(this, title, null, 0, palette.surfaceLow, ON_SURFACE, first, last, action);
   }
 
   boolean randomPractice;

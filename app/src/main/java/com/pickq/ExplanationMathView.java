@@ -86,7 +86,19 @@ final class ExplanationMathView extends WebView {
         <style>
           body { margin: 0; color: #201b28; font: 16px/1.5 sans-serif; }
           main { white-space: pre-wrap; overflow-wrap: anywhere; }
-          .katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+          .katex-display {
+            display: flex;
+            overflow-x: auto;
+            overflow-y: hidden;
+            padding: 2px 0;
+          }
+          .katex-display > .katex {
+            flex: 0 0 auto;
+            margin: 0 auto;
+            white-space: nowrap;
+            overflow-wrap: normal;
+            word-break: normal;
+          }
         </style>
         <script defer src="katex.min.js"></script>
         <script defer src="auto-render.min.js"></script>
