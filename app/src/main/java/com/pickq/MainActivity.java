@@ -1436,7 +1436,7 @@ public class MainActivity extends Activity {
         b.setTag(k);
         b.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams optionLayout = new LinearLayout.LayoutParams(-1, -2);
-        optionLayout.setMargins(0, dp(2), 0, 0);
+        optionLayout.topMargin = dp(8);
         front.addView(new OptionRow(b), optionLayout);
       }
       refreshOptions(front, q);
@@ -2183,10 +2183,7 @@ public class MainActivity extends Activity {
       }
       option.setSelected(selected);
       option.setTextColor(foreground);
-      GradientDrawable choice = MaterialComponents.groupedSurface(this, background, 18,
-          selected || displayedIndex == 1, selected || displayedIndex == options.length());
-      choice.setStroke(dp(selected ? 2 : 1), selected ? palette.primary : palette.outline);
-      option.setBackground(choice);
+      option.setBackground(outlined(this, background, 18, selected));
     }
   }
 

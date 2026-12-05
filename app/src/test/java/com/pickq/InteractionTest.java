@@ -113,6 +113,10 @@ public class InteractionTest {
     Button wrong = page.findViewWithTag("C"), correct = page.findViewWithTag("A");
     assertEquals("A  Three", wrong.getText().toString());
     assertEquals("B  One", correct.getText().toString());
+    ViewGroup.MarginLayoutParams optionRow =
+        (ViewGroup.MarginLayoutParams) ((View) correct.getParent()).getLayoutParams();
+    assertEquals(activity.dp(8), optionRow.topMargin);
+    assertEquals(activity.dp(18), ((GradientDrawable) correct.getBackground()).getCornerRadius(), 0f);
     assertEquals(Gravity.START, wrong.getGravity() & Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK);
     assertEquals("", ((TextView) activity.bar.getChildAt(1)).getText().toString());
 
@@ -143,6 +147,7 @@ public class InteractionTest {
     assertFalse(all.isChecked());
     assertEquals("B  One", correct.getText().toString());
     assertTrue(correct.isSelected());
+    assertEquals(activity.dp(18), ((GradientDrawable) correct.getBackground()).getCornerRadius(), 0f);
     all.performClick();
     all.performClick();
     assertEquals("", activity.draft);
