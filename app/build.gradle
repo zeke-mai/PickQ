@@ -5,7 +5,7 @@ android {
  defaultConfig {
   applicationId 'com.pickq'; minSdk 26; targetSdk 34
   versionCode Integer.parseInt(System.getenv('VERSION_CODE') ?: '1')
-  versionName System.getenv('VERSION_NAME') ?: '0.1.0'
+  versionName System.getenv('VERSION_NAME') ?: '0.2.0'
   buildConfigField 'String', 'UPDATE_REPO', '"' + (System.getenv('UPDATE_REPO') ?: '') + '"'
  }
  buildFeatures { buildConfig true }

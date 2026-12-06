@@ -289,7 +289,7 @@ public class MainActivity extends Activity {
     screen = "home";
     shell("我的题库");
     addSettings("总设置", this::settings);
-    MaterialComponents.section(this, "文件夹", button("新建文件夹", () -> createFolder(null)));
+    MaterialComponents.section(this, "文件夹", null);
     List<String> folders = folderNames();
     List<JSONObject> items = sortedBanks();
     for (int i = 0; i < folders.size(); i++) {
@@ -306,10 +306,10 @@ public class MainActivity extends Activity {
     bankList(ungrouped);
     if (banks.length() == 0) body.addView(label("暂无题库", 15));
     cloudCard();
-    addImportFab();
+    addHomeFab();
   }
 
-  private void addImportFab() {
+  private void addHomeFab() {
     ScrollView list = (ScrollView) body.getParent();
     root.removeView(list);
     FrameLayout layer = new FrameLayout(this);
@@ -326,13 +326,25 @@ public class MainActivity extends Activity {
     add.setBackground(clickable(this, surface(this, palette.primaryContainer, 16)));
     add.setStateListAnimator(null);
     add.setElevation(dp(6));
-    add.setContentDescription("导入题库");
-    add.setOnClickListener(v -> chooseQuestionFile());
+    add.setContentDescription("添加");
+    add.setOnClickListener(v -> showHomeActions(add));
     FrameLayout.LayoutParams placement =
         new FrameLayout.LayoutParams(dp(56), dp(56), Gravity.BOTTOM | Gravity.END);
     placement.setMarginEnd(dp(4));
     placement.bottomMargin = dp(8);
     layer.addView(add, placement);
+  }
+
+  private void showHomeActions(View anchor) {
+    PopupMenu popup = new PopupMenu(this, anchor, Gravity.END);
+    MenuItem importBank = popup.getMenu().add("导入题库");
+    popup.getMenu().add("新建文件夹");
+    popup.setOnMenuItemClickListener(item -> {
+      if (item == importBank) chooseQuestionFile();
+      else createFolder(null);
+      return true;
+    });
+    popup.show();
   }
 
   private void chooseQuestionFile() {
@@ -692,10 +704,6 @@ public class MainActivity extends Activity {
     }
     if (r == 2) {
       if (getPackageManager().canRequestPackageInstalls()) installUpdate();
-      return;
-    }
-    if (r == 3 && c == RESULT_OK && data != null) {
-      importUpdate(data.getData());
       return;
     }
     if (r == 1 && c == RESULT_OK && data != null) requestImport(data.getData());
@@ -2455,15 +2463,6 @@ public class MainActivity extends Activity {
           prefs.edit().putString("repo", repo.getText().toString().trim()).apply();
           checkUpdate(true);
         });
-    settingsAction(
-        box, null, "从本地 APK 更新", false,
-        () -> {
-          Intent choose =
-              new Intent(Intent.ACTION_OPEN_DOCUMENT)
-                  .setType("application/vnd.android.package-archive");
-          choose.addCategory(Intent.CATEGORY_OPENABLE);
-          startActivityForResult(choose, 3);
-        });
     dialog.show();
   }
 
@@ -2569,48 +2568,6 @@ public class MainActivity extends Activity {
                 if (user) runOnUiThread(() -> toast("检查失败：" + e.getMessage()));
               } finally {
                 if (c != null) c.disconnect();
-              }
-            })
-        .start();
-  }
-
-  void importUpdate(Uri uri) {
-    if (downloading) {
-      toast("更新正在处理中");
-      return;
-    }
-    downloading = true;
-    toast("正在校验本地安装包…");
-    new Thread(
-            () -> {
-              File part = new File(getCacheDir(), "update.part");
-              try {
-                try (InputStream in = getContentResolver().openInputStream(uri);
-                    FileOutputStream out = new FileOutputStream(part)) {
-                  byte[] buffer = new byte[16384];
-                  long total = 0;
-                  int n;
-                  while ((n = in.read(buffer)) != -1) {
-                    total += n;
-                    if (total > 128 * 1024 * 1024) throw new IOException("安装包过大");
-                    out.write(buffer, 0, n);
-                  }
-                }
-                verifyUpdate(part);
-                if (!part.renameTo(new File(getCacheDir(), "update.apk")))
-                  throw new IOException("无法保存安装包");
-                runOnUiThread(
-                    () -> {
-                      downloading = false;
-                      installUpdate();
-                    });
-              } catch (Exception e) {
-                part.delete();
-                runOnUiThread(
-                    () -> {
-                      downloading = false;
-                      toast("无法更新：" + e.getMessage());
-                    });
               }
             })
         .start();

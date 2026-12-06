@@ -970,22 +970,41 @@ public class InteractionTest {
   }
 
   @Test
-  public void homeImportFloatsOverTheListAndOpensFilePicker() {
+  public void homeAddButtonOpensImportAndNewFolderActions() {
     activity.home();
     ViewGroup layer = (ViewGroup) activity.root.getChildAt(1);
     View list = layer.getChildAt(0);
     View fab = layer.getChildAt(1);
     assertTrue(list instanceof android.widget.ScrollView);
     assertTrue(fab instanceof android.widget.ImageButton);
-    assertEquals("导入题库", fab.getContentDescription());
+    assertEquals("添加", fab.getContentDescription());
     assertNull(fab.getTooltipText());
+    assertNull(withText(list, "新建文件夹"));
     android.widget.FrameLayout.LayoutParams placement =
         (android.widget.FrameLayout.LayoutParams) fab.getLayoutParams();
     assertEquals(Gravity.BOTTOM | Gravity.END, placement.gravity);
     assertTrue(list.getPaddingBottom() >= placement.height + placement.bottomMargin);
     assertTrue(fab.performClick());
+    android.widget.PopupMenu menu = org.robolectric.shadows.ShadowPopupMenu.getLatestPopupMenu();
+    assertEquals(2, menu.getMenu().size());
+    assertEquals("导入题库", menu.getMenu().getItem(0).getTitle());
+    assertEquals("新建文件夹", menu.getMenu().getItem(1).getTitle());
+    assertTrue(shadowOf(menu).getOnMenuItemClickListener().onMenuItemClick(menu.getMenu().getItem(0)));
     assertEquals(android.content.Intent.ACTION_OPEN_DOCUMENT,
         shadowOf(activity).getNextStartedActivity().getAction());
+    menu.dismiss();
+    fab.performClick();
+    menu = org.robolectric.shadows.ShadowPopupMenu.getLatestPopupMenu();
+    assertTrue(shadowOf(menu).getOnMenuItemClickListener().onMenuItemClick(menu.getMenu().getItem(1)));
+    assertNotNull(withText(ShadowAlertDialog.getLatestAlertDialog().getWindow().getDecorView(), "新建文件夹"));
+  }
+
+  @Test
+  public void updateSettingsShowOnlineCheckWithoutLocalApkPicker() {
+    activity.settings();
+    View settings = ShadowAlertDialog.getLatestAlertDialog().getWindow().getDecorView();
+    assertNotNull(withText(settings, "检查更新"));
+    assertNull(withText(settings, "从本地 APK 更新"));
   }
 
   @Test
