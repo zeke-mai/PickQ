@@ -8,11 +8,8 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import org.json.JSONArray;
 import org.json.JSONObject;
 
 final class QuestionTools {
@@ -64,82 +61,6 @@ final class QuestionTools {
     });
     filter.run();
     dialog.show();
-  }
-
-  void checkDuplicates() {
-    JSONArray questions = activity.bank.optJSONArray("questions");
-    Map<String, List<Integer>> groups = new LinkedHashMap<>();
-    for (int i = 0; i < questions.length(); i++) {
-      JSONObject q = questions.optJSONObject(i);
-      String stem = ImportReview.stem(q.optString("type"), q.optString("title"));
-      groups.computeIfAbsent(stem, key -> new ArrayList<>()).add(i);
-    }
-    List<Integer> matches = new ArrayList<>();
-    List<String> rows = new ArrayList<>();
-    int groupNumber = 0;
-    for (List<Integer> group : groups.values()) {
-      if (group.size() < 2) continue;
-      groupNumber++;
-      for (int i : group) {
-        matches.add(i);
-        rows.add("第 " + groupNumber + " 组 · " + line(i, questions.optJSONObject(i)));
-      }
-    }
-    AlertDialog.Builder dialog = new AlertDialog.Builder(activity)
-        .setTitle("检查重复题").setNegativeButton("关闭", null);
-    if (matches.isEmpty()) dialog.setMessage("没有找到题型和题干相同的试题。");
-    else dialog.setItems(rows.toArray(new String[0]), (d, which) -> review(questions, matches.get(which)));
-    dialog.show();
-  }
-
-  private void review(JSONArray questions, int index) {
-    JSONObject q = questions.optJSONObject(index);
-    StringBuilder details = new StringBuilder(line(index, q));
-    JSONObject options = q.optJSONObject("options");
-    for (char key = 'A'; options != null && key <= 'H'; key++) {
-      String letter = String.valueOf(key);
-      if (options.has(letter)) details.append("\n").append(letter).append(". ").append(options.optString(letter));
-    }
-    details.append("\n\n参考答案：").append(q.optString("answer", "未提供"));
-    new AlertDialog.Builder(activity).setTitle("检查重复题").setMessage(details)
-        .setNeutralButton("返回列表", (d, w) -> checkDuplicates())
-        .setNegativeButton("删除", (d, w) -> confirmDelete(questions, index))
-        .setPositiveButton("编辑", (d, w) -> activity.editQuestion(q, this::checkDuplicates, this::checkDuplicates))
-        .setOnCancelListener(d -> checkDuplicates()).show();
-  }
-
-  private void confirmDelete(JSONArray questions, int index) {
-    new AlertDialog.Builder(activity).setTitle("删除这道题？")
-        .setMessage("该题及其作答记录将从当前题库删除。")
-        .setNegativeButton("取消", (d, w) -> review(questions, index))
-        .setPositiveButton("删除", (d, w) -> delete(questions, index))
-        .setOnCancelListener(d -> review(questions, index)).show();
-  }
-
-  private void delete(JSONArray questions, int index) {
-    JSONArray remaining = new JSONArray();
-    int activeBefore = 0;
-    for (int i = 0; i < questions.length(); i++) {
-      JSONObject question = questions.optJSONObject(i);
-      if (i != index) remaining.put(question);
-      if (i < index && !CutQuestions.contains(question)) activeBefore++;
-    }
-    JSONObject bank = activity.bank;
-    JSONObject removed = questions.optJSONObject(index);
-    String positionKey = "position:" + bank.optString("id");
-    Object previousPosition = bank.opt("position");
-    int position = activity.prefs.getInt(positionKey, bank.optInt("position"));
-    if (!CutQuestions.contains(removed) && activeBefore < position) position--;
-    activity.put(bank, "questions", remaining);
-    activity.put(bank, "position", position);
-    if (activity.save()) {
-      activity.prefs.edit().putInt(positionKey, position).apply();
-      activity.toast("已删除试题");
-    } else {
-      activity.put(bank, "questions", questions);
-      activity.put(bank, "position", previousPosition);
-    }
-    checkDuplicates();
   }
 
   private static String searchKey(String value) {

@@ -23,6 +23,7 @@ public class MainActivity extends Activity {
   final BankExport bankExport = new BankExport(this);
   final CutQuestions cutQuestions = new CutQuestions(this);
   final QuestionTools questionTools = new QuestionTools(this);
+  final DuplicateQuestions duplicateQuestions = new DuplicateQuestions(this);
   final ExplanationImport explanationImport = new ExplanationImport(this);
   Map<String, List<String>> orders = new HashMap<>();
   int index = 0;
@@ -479,7 +480,7 @@ public class MainActivity extends Activity {
     settingsAction(box, dialog, "合并题库", false, this::chooseBankToMerge);
     settingsAction(box, dialog, "导出题库", false, () -> bankExport.showOptions(bank));
     settingsAction(box, dialog, "导入解析", false, () -> explanationImport.chooseFile(bank));
-    settingsAction(box, dialog, "检查重复题", false, questionTools::checkDuplicates);
+    settingsAction(box, dialog, "检查重复题", false, duplicateQuestions::show);
     settingsAction(box, dialog, "删除题库", true, this::deleteBank);
     dialog.show();
   }

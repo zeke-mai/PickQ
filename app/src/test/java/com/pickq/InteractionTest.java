@@ -126,19 +126,38 @@ public class InteractionTest {
   }
 
   @Test
-  public void duplicateReviewDeletesOnlyTheConfirmedQuestion() throws Exception {
+  public void duplicateReviewGroupsSelectionsAndDeletesOnlyConfirmedQuestions() throws Exception {
     JSONArray questions = activity.bank.getJSONArray("questions");
     JSONObject removed = questions.getJSONObject(1);
     removed.put("title", "Question　0").put("answer", "A").put("response", "A");
     questions.getJSONObject(0).put("response", "AB");
+    questions.getJSONObject(3).put("title", "Question 2");
+    questions.put(new JSONObject(removed.toString()).put("id", "q4"));
     activity.bankPage();
     activity.bankSettings();
     withText(ShadowAlertDialog.getLatestAlertDialog().getWindow().getDecorView(),
         "检查重复题").performClick();
     AlertDialog review = ShadowAlertDialog.getLatestAlertDialog();
-    assertEquals(2, review.getListView().getCount());
-    review.getListView().performItemClick(null, 1, 1);
-    ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
+    View decor = review.getWindow().getDecorView();
+    CheckBox second = (CheckBox) withText(decor, "第 2 题 · 答案 A");
+    CheckBox fifth = (CheckBox) withText(decor, "第 5 题 · 答案 A");
+    View firstGroup = (View) second.getParent().getParent();
+    View secondGroup = (View) withText(decor, "第 3 题 · 答案 AB").getParent().getParent();
+    assertSame(firstGroup, fifth.getParent().getParent());
+    assertNotSame(firstGroup, secondGroup);
+    View edit = withText(firstGroup, "编辑");
+    View delete = withText(firstGroup, "删除");
+    assertFalse(delete.isEnabled());
+    second.setChecked(true);
+    assertTrue(edit.isEnabled());
+    edit.performClick();
+    AlertDialog editor = ShadowAlertDialog.getLatestAlertDialog();
+    assertNotNull(withText(editor.getWindow().getDecorView(), "Question　0"));
+    editor.cancel();
+    fifth.setChecked(true);
+    assertFalse(edit.isEnabled());
+    assertFalse(withText(secondGroup, "删除").isEnabled());
+    delete.performClick();
     shadowOf(Looper.getMainLooper()).idle();
     ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick();
     shadowOf(Looper.getMainLooper()).idle();
