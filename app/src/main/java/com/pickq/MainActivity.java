@@ -22,6 +22,7 @@ public class MainActivity extends Activity {
   final ExamFlow examFlow = new ExamFlow(this);
   final BankExport bankExport = new BankExport(this);
   final CutQuestions cutQuestions = new CutQuestions(this);
+  final QuestionTools questionTools = new QuestionTools(this);
   final ExplanationImport explanationImport = new ExplanationImport(this);
   Map<String, List<String>> orders = new HashMap<>();
   int index = 0;
@@ -478,6 +479,7 @@ public class MainActivity extends Activity {
     settingsAction(box, dialog, "合并题库", false, this::chooseBankToMerge);
     settingsAction(box, dialog, "导出题库", false, () -> bankExport.showOptions(bank));
     settingsAction(box, dialog, "导入解析", false, () -> explanationImport.chooseFile(bank));
+    settingsAction(box, dialog, "检查重复题", false, questionTools::checkDuplicates);
     settingsAction(box, dialog, "删除题库", true, this::deleteBank);
     dialog.show();
   }
@@ -1593,6 +1595,15 @@ public class MainActivity extends Activity {
     if (exam && !review) examAnswers.put(questionId, draft);
   }
 
+  void jumpToQuestion(int position) {
+    if (!screen.equals("practice") || position < 0 || position >= questions.size()
+        || position == index) return;
+    rememberCurrentDraft();
+    index = position;
+    savePracticePosition();
+    practice();
+  }
+
   void savePracticePosition() {
     if (exam || practicePositionKey == null) return;
     if (!randomPractice) put(bank, "position", index);
@@ -1954,11 +1965,7 @@ public class MainActivity extends Activity {
     });
     numbers.setOnItemClickListener((parent, view, position, id) -> {
       sheet.dismiss();
-      if (!screen.equals("practice") || position == index) return;
-      rememberCurrentDraft();
-      index = position;
-      savePracticePosition();
-      practice();
+      jumpToQuestion(position);
     });
     content.addView(numbers, new LinearLayout.LayoutParams(-1, 0, 1));
     sheet.setContentView(content);
@@ -2325,6 +2332,7 @@ public class MainActivity extends Activity {
       if (PracticeResults.complete(this)) settingsAction(box, d, "练习成绩", false, () -> PracticeResults.show(this));
       toggle(box, "答对自动跳转", "auto");
     }
+    settingsAction(box, d, "搜索试题", false, questionTools::search);
     toggle(box, "选项乱序", exam ? "examShuffle" : "shuffle");
     toggle(box, "判断题选项乱序", exam ? "examJudgmentShuffle" : "judgmentShuffle");
     if (!exam && randomPractice) {
@@ -2356,7 +2364,10 @@ public class MainActivity extends Activity {
   }
 
   void edit() {
-    JSONObject q = questions.get(index);
+    editQuestion(questions.get(index), this::practice, null);
+  }
+
+  void editQuestion(JSONObject q, Runnable saved, Runnable canceled) {
     LinearLayout box = new LinearLayout(this);
     box.setOrientation(LinearLayout.VERTICAL);
     ScrollView sc = new ScrollView(this);
@@ -2373,7 +2384,8 @@ public class MainActivity extends Activity {
     for (char k = 'A'; k <= 'H'; k++) {
       EditText e = new EditText(this);
       e.setHint("选项" + k);
-      e.setText(q.optJSONObject("options").optString("" + k));
+      JSONObject options = q.optJSONObject("options");
+      e.setText(options == null ? "" : options.optString("" + k));
       box.addView(e);
       edits.put("" + k, e);
     }
@@ -2382,7 +2394,8 @@ public class MainActivity extends Activity {
             .setTitle("编辑题型 / 题目 / 答案 / 解析")
             .setView(sc)
             .setPositiveButton("保存", null)
-            .setNegativeButton("取消", null)
+            .setNegativeButton("取消", (dialog, which) -> { if (canceled != null) canceled.run(); })
+            .setOnCancelListener(dialog -> { if (canceled != null) canceled.run(); })
             .create();
     d.setOnShowListener(
         v ->
@@ -2398,19 +2411,27 @@ public class MainActivity extends Activity {
                         return;
                       }
                       JSONObject opts = new JSONObject();
+                      Map<String, Object> previous = new LinkedHashMap<>();
                       for (Map.Entry<String, EditText> e : edits.entrySet()) {
                         String val = e.getValue().getText().toString();
                         if (e.getKey().length() == 1) {
                           if (!val.trim().isEmpty()) put(opts, e.getKey(), val);
-                        } else put(q, e.getKey(), val);
+                        } else {
+                          previous.put(e.getKey(), q.opt(e.getKey()));
+                          put(q, e.getKey(), val);
+                        }
                       }
+                      previous.put("options", q.opt("options"));
                       put(q, "options", opts);
+                      if (!save()) {
+                        previous.forEach((key, value) -> put(q, key, value));
+                        return;
+                      }
                       List<String> order = orders.get(id(q));
                       if (order != null && (order.size() != opts.length()
                           || order.stream().anyMatch(key -> !opts.has(key)))) orders.remove(id(q));
-                      save();
                       d.dismiss();
-                      practice();
+                      saved.run();
                     }));
     d.show();
   }

@@ -193,7 +193,11 @@ public final class ImportReview {
   }
 
   static String stem(Map<String, String> row) {
-    return hash(Arrays.asList(row.getOrDefault("题型", ""), row.getOrDefault("题干", "")));
+    return stem(row.getOrDefault("题型", ""), row.getOrDefault("题干", ""));
+  }
+
+  static String stem(String type, String title) {
+    return hash(Arrays.asList(type, title));
   }
 
   static String fingerprint(Map<String, String> row) {

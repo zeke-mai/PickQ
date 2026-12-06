@@ -106,6 +106,49 @@ public class InteractionTest {
   }
 
   @Test
+  public void searchFromPracticeJumpsToTheMatchingQuestionAndKeepsTheDraft() {
+    activity.startPractice(false);
+    View first = activity.practicePages.get(0).view;
+    first.findViewWithTag("A").performClick();
+    activity.practiceMenu();
+    AlertDialog settings = ShadowAlertDialog.getLatestAlertDialog();
+    withText(settings.getWindow().getDecorView(), "搜索试题").performClick();
+    AlertDialog search = ShadowAlertDialog.getLatestAlertDialog();
+    ViewGroup content = (ViewGroup) search.findViewById(android.R.id.custom);
+    ViewGroup controls = (ViewGroup) content.getChildAt(0);
+    ((android.widget.EditText) controls.getChildAt(0)).setText("question 2");
+    android.widget.ListView results = (android.widget.ListView) controls.getChildAt(1);
+    assertEquals(1, results.getCount());
+    results.performItemClick(null, 0, 0);
+    assertEquals(2, activity.index);
+    activity.jumpToQuestion(0);
+    assertEquals("A", activity.draft);
+  }
+
+  @Test
+  public void duplicateReviewDeletesOnlyTheConfirmedQuestion() throws Exception {
+    JSONArray questions = activity.bank.getJSONArray("questions");
+    JSONObject removed = questions.getJSONObject(1);
+    removed.put("title", "Question　0").put("answer", "A").put("response", "A");
+    questions.getJSONObject(0).put("response", "AB");
+    activity.bankPage();
+    activity.bankSettings();
+    withText(ShadowAlertDialog.getLatestAlertDialog().getWindow().getDecorView(),
+        "检查重复题").performClick();
+    AlertDialog review = ShadowAlertDialog.getLatestAlertDialog();
+    assertEquals(2, review.getListView().getCount());
+    review.getListView().performItemClick(null, 1, 1);
+    ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
+    shadowOf(Looper.getMainLooper()).idle();
+    ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+    shadowOf(Looper.getMainLooper()).idle();
+    JSONArray remaining = activity.bank.getJSONArray("questions");
+    assertEquals(3, remaining.length());
+    assertEquals("AB", remaining.getJSONObject(0).getString("response"));
+    assertEquals("q2", remaining.getJSONObject(1).getString("id"));
+  }
+
+  @Test
   public void answeredQuestionUsesMathRendererForStoredExplanation() throws Exception {
     JSONObject question = activity.bank.getJSONArray("questions").getJSONObject(0);
     String explanation = "代入 x < 2\n$$\\frac{1}{2} \\pm \\sqrt{x}$$\n可得结果";
