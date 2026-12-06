@@ -41,7 +41,7 @@ final class ExamFlow {
     int decimal = numeric | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL;
     CheckBox autoScore = new CheckBox(activity);
     autoScore.setText("按总分自动分配");
-    activity.settingsRow(box, autoScore, ON_SURFACE, activity.palette.surfaceLow);
+    activity.settingsRow(box, autoScore, activity.palette.onSurface, activity.palette.surfaceLow);
     LinearLayout totalRow = new LinearLayout(activity);
     EditText examTotal = examField(totalRow, "试卷总分（最多两位小数）", "100", decimal);
     TextView allocationHint = activity.label("每题尽量同分，余下的分值按题型顺序以 0.01 分补齐。", 13);
@@ -217,7 +217,7 @@ final class ExamFlow {
     input.setSingleLine(true);
     input.setText(value);
     input.setTextSize(16);
-    input.setTextColor(ON_SURFACE);
+    input.setTextColor(activity.palette.onSurface);
     input.setPadding(activity.dp(10), activity.dp(8), activity.dp(10), activity.dp(8));
     input.setMinimumHeight(activity.dp(48));
     input.setBackground(MaterialComponents.outlinedField(activity));

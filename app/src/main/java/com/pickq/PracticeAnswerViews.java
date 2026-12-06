@@ -2,7 +2,6 @@ package com.pickq;
 
 import static com.pickq.ExpressiveTheme.*;
 
-import android.graphics.Color;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
@@ -24,24 +23,24 @@ final class PracticeAnswerViews {
     field.setMinHeight(activity.dp(168));
     field.setPadding(activity.dp(16), activity.dp(14), activity.dp(16), activity.dp(14));
     field.setTextSize(16);
-    field.setTextColor(ON_SURFACE);
-    field.setBackground(activity.bg(Color.WHITE));
+    field.setTextColor(activity.palette.onSurface);
+    field.setBackground(activity.bg(activity.palette.surfaceLowest));
     field.setHint("在此填写答案");
   }
 
   static void addExplanation(MainActivity activity, LinearLayout body, String explanation) {
     if (explanation.trim().isEmpty()) return;
     if (ExplanationMathView.hasFormula(explanation)) {
-      addCard(activity, body, "解析", new ExplanationMathView(activity, explanation), ON_SURFACE);
+      addCard(activity, body, "解析", new ExplanationMathView(activity, explanation), activity.palette.onSurface);
     } else {
-      addCard(activity, body, "解析", explanation, ON_SURFACE);
+      addCard(activity, body, "解析", explanation, activity.palette.onSurface);
     }
   }
 
   static void addComparison(MainActivity activity, LinearLayout body, String submitted, String reference) {
-    CharSequence[] compared = AnswerDifferences.highlight(submitted, reference);
+    CharSequence[] compared = AnswerDifferences.highlight(submitted, reference, activity.palette.difference);
     addCard(activity, body, "你的答案", submitted.trim().isEmpty() ? "未作答" : compared[0], activity.palette.primary);
-    addCard(activity, body, "参考答案", reference.trim().isEmpty() ? "未提供" : compared[1], 0xff14683c);
+    addCard(activity, body, "参考答案", reference.trim().isEmpty() ? "未提供" : compared[1], activity.palette.correct);
   }
 
   private static void addCard(
@@ -56,7 +55,7 @@ final class PracticeAnswerViews {
       MainActivity activity, LinearLayout body, String title, View content, int accent) {
     LinearLayout card = new LinearLayout(activity);
     card.setOrientation(LinearLayout.VERTICAL);
-    card.setBackground(activity.bg(Color.WHITE));
+    card.setBackground(activity.bg(activity.palette.surfaceLowest));
     card.setPadding(activity.dp(16), activity.dp(14), activity.dp(16), activity.dp(16));
     TextView heading = activity.label(title, 15);
     heading.setTextColor(accent);

@@ -1,0 +1,47 @@
+<resources>
+    <style name="PickQDarkTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:windowBackground">#151318</item>
+        <item name="android:statusBarColor">#151318</item>
+        <item name="android:navigationBarColor">#151318</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+    <style name="PickQDarkDialog" parent="android:style/Theme.Material.Dialog.Alert">
+        <item name="android:textColorPrimary">#EEE7F0</item>
+        <item name="android:textColorSecondary">#CFC3D4</item>
+        <item name="android:windowBackground">@drawable/dialog_surface_dark</item>
+    </style>
+    <style name="PickQDarkDialogLavender" parent="@style/PickQDarkDialog">
+        <item name="android:colorAccent">#CBBDFF</item>
+    </style>
+    <style name="PickQDarkLavender">
+        <item name="android:colorAccent">#CBBDFF</item>
+        <item name="android:colorControlHighlight">#24CBBDFF</item>
+        <item name="android:alertDialogTheme">@style/PickQDarkDialogLavender</item>
+    </style>
+    <style name="PickQDarkDialogBlue" parent="@style/PickQDarkDialog">
+        <item name="android:colorAccent">#A9C8FF</item>
+    </style>
+    <style name="PickQDarkBlue">
+        <item name="android:colorAccent">#A9C8FF</item>
+        <item name="android:colorControlHighlight">#24A9C8FF</item>
+        <item name="android:alertDialogTheme">@style/PickQDarkDialogBlue</item>
+    </style>
+    <style name="PickQDarkDialogTeal" parent="@style/PickQDarkDialog">
+        <item name="android:colorAccent">#83D7C9</item>
+    </style>
+    <style name="PickQDarkTeal">
+        <item name="android:colorAccent">#83D7C9</item>
+        <item name="android:colorControlHighlight">#2483D7C9</item>
+        <item name="android:alertDialogTheme">@style/PickQDarkDialogTeal</item>
+    </style>
+    <style name="PickQDarkDialogRose" parent="@style/PickQDarkDialog">
+        <item name="android:colorAccent">#FFB0CD</item>
+    </style>
+    <style name="PickQDarkRose">
+        <item name="android:colorAccent">#FFB0CD</item>
+        <item name="android:colorControlHighlight">#24FFB0CD</item>
+        <item name="android:alertDialogTheme">@style/PickQDarkDialogRose</item>
+    </style>
+</resources>

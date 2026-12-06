@@ -13,7 +13,7 @@ final class AccuracyRing extends FrameLayout {
   private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
   private final float fraction;
   private final float stroke;
-  private final Palette palette;
+  private final Colors palette;
 
   AccuracyRing(MainActivity activity, int right, int done, boolean large) {
     super(activity);
@@ -27,7 +27,7 @@ final class AccuracyRing extends FrameLayout {
 
     TextView value = new TextView(activity);
     value.setText(percent);
-    value.setTextColor(palette.onPrimaryContainer);
+    value.setTextColor(palette.onSurface);
     value.setTextSize(large ? 26 : 13);
     emphasize(value, 700);
     value.setGravity(Gravity.CENTER);
@@ -37,7 +37,7 @@ final class AccuracyRing extends FrameLayout {
     if (large) {
       TextView caption = new TextView(activity);
       caption.setText("正确率");
-      caption.setTextColor(ON_SURFACE_VARIANT);
+      caption.setTextColor(palette.onSurfaceVariant);
       caption.setTextSize(13);
       caption.setGravity(Gravity.CENTER);
       caption.setTranslationY(activity.dp(18));

@@ -64,7 +64,7 @@ final class CutQuestions {
     if (cut.isEmpty()) {
       TextView empty = activity.label("暂无斩题", 16);
       empty.setGravity(Gravity.CENTER);
-      empty.setTextColor(ON_SURFACE_VARIANT);
+      empty.setTextColor(activity.palette.onSurfaceVariant);
       empty.setMinimumHeight(activity.dp(112));
       empty.setBackground(surface(activity, activity.palette.surfaceLow, 24));
       activity.body.addView(empty, new LinearLayout.LayoutParams(-1, -2));

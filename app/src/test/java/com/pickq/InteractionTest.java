@@ -745,7 +745,8 @@ public class InteractionTest {
 
   @Test
   public void answerComparisonHighlightsOnlyChangedCharactersOnBothSides() {
-    CharSequence[] compared = AnswerDifferences.highlight("电流 MA\n电压 36 V", "电流 mA\n电压 36V");
+    CharSequence[] compared = AnswerDifferences.highlight(
+        "电流 MA\n电压 36 V", "电流 mA\n电压 36V", activity.palette.difference);
     for (int i = 0; i < compared.length; i++) {
       android.text.Spanned text = (android.text.Spanned) compared[i];
       android.text.style.ForegroundColorSpan[] spans = text.getSpans(
@@ -940,13 +941,34 @@ public class InteractionTest {
     assertTrue(teal.isChecked());
     picker.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
     shadowOf(Looper.getMainLooper()).idle();
-    assertEquals(ExpressiveTheme.Palette.TEAL, activity.palette);
+    assertEquals(ExpressiveTheme.Palette.TEAL, activity.paletteChoice);
     assertEquals(activity.palette.surface,
         ((android.graphics.drawable.ColorDrawable) activity.root.getBackground()).getColor());
     assertEquals("TEAL", activity.prefs.getString("themePalette", ""));
     controller.recreate();
     activity = controller.get();
-    assertEquals(ExpressiveTheme.Palette.TEAL, activity.palette);
+    assertEquals(ExpressiveTheme.Palette.TEAL, activity.paletteChoice);
+  }
+
+  @Test
+  public void darkModeRecolorsTextAndSurvivesRestart() {
+    activity.settings();
+    AlertDialog settings = ShadowAlertDialog.getLatestAlertDialog();
+    ((android.widget.Switch) withText(settings.getWindow().getDecorView(), "暗黑模式")).performClick();
+    assertTrue(activity.darkMode);
+    assertEquals(0xff151318, activity.getWindow().getStatusBarColor());
+    assertEquals(activity.palette.onSurface,
+        ((TextView) withText(activity.bar, "我的题库")).getCurrentTextColor());
+    controller.recreate();
+    activity = controller.get();
+    assertTrue(activity.darkMode);
+    activity.settings();
+    settings = ShadowAlertDialog.getLatestAlertDialog();
+    android.widget.Switch dark = (android.widget.Switch) withText(settings.getWindow().getDecorView(), "暗黑模式");
+    assertTrue(dark.isChecked());
+    dark.performClick();
+    assertFalse(activity.darkMode);
+    assertEquals(ExpressiveTheme.SURFACE, activity.getWindow().getStatusBarColor());
   }
 
   @Test
@@ -991,14 +1013,20 @@ public class InteractionTest {
     View actions = (View) importButton.getParent();
     assertEquals(View.VISIBLE, actions.getVisibility());
     assertEquals("关闭添加菜单", fab.getContentDescription());
+    settle();
+    assertEquals(1f, layer.getChildAt(1).getAlpha(), .01f);
     activity.onBackPressed();
+    settle();
     assertEquals(View.GONE, actions.getVisibility());
     fab.performClick();
+    settle();
     assertTrue(importButton.performClick());
     assertEquals(android.content.Intent.ACTION_OPEN_DOCUMENT,
         shadowOf(activity).getNextStartedActivity().getAction());
+    settle();
     assertEquals(View.GONE, actions.getVisibility());
     fab.performClick();
+    settle();
     assertTrue(folderButton.performClick());
     assertNotNull(withText(ShadowAlertDialog.getLatestAlertDialog().getWindow().getDecorView(), "新建文件夹"));
   }

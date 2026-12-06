@@ -7,7 +7,7 @@ import android.content.res.ColorStateList;
 import android.graphics.drawable.Drawable;
 import android.view.Gravity;
 import android.view.View;
-import android.view.animation.DecelerateInterpolator;
+import android.view.animation.PathInterpolator;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
@@ -24,6 +24,8 @@ final class HomeActions extends FrameLayout {
   private final LinearLayout actions;
   private final View scrim;
   private boolean expanded;
+  private float progress;
+  private ValueAnimator transition;
 
   HomeActions(MainActivity activity, ScrollView list, Runnable importBank, Runnable createFolder) {
     super(activity);
@@ -35,7 +37,7 @@ final class HomeActions extends FrameLayout {
     addView(list, new LayoutParams(-1, -1));
 
     scrim = new View(activity);
-    scrim.setBackgroundColor(0x48000000);
+    scrim.setBackgroundColor(activity.darkMode ? 0x30000000 : 0x38000000);
     scrim.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
     scrim.setOnClickListener(view -> close());
     scrim.setVisibility(GONE);
@@ -88,44 +90,62 @@ final class HomeActions extends FrameLayout {
   private void expand() {
     expanded = true;
     list.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+    drawProgress(progress);
     scrim.setVisibility(VISIBLE);
     actions.setVisibility(VISIBLE);
     styleAdd();
-    if (!ValueAnimator.areAnimatorsEnabled()) return;
-    scrim.setAlpha(0f);
-    scrim.animate().alpha(1f).setDuration(160).start();
-    for (int i = 0; i < actions.getChildCount(); i++) {
-      View action = actions.getChildAt(i);
-      action.setAlpha(0f);
-      action.setTranslationY(activity.dp(22));
-      action.animate().alpha(1f).translationY(0f).setDuration(200)
-          .setStartDelay((actions.getChildCount() - i - 1L) * 35)
-          .setInterpolator(new DecelerateInterpolator()).start();
-    }
+    animateTo(1f);
   }
 
   boolean close() {
     if (!expanded) return false;
     expanded = false;
-    scrim.animate().cancel();
-    scrim.setAlpha(1f);
-    scrim.setVisibility(GONE);
+    styleAdd();
+    animateTo(0f);
+    return true;
+  }
+
+  private void animateTo(float target) {
+    if (transition != null) transition.cancel();
+    if (!ValueAnimator.areAnimatorsEnabled() || progress == target) {
+      drawProgress(target);
+      return;
+    }
+    transition = ValueAnimator.ofFloat(progress, target);
+    transition.setDuration(Math.max(80, Math.round((expanded ? 300 : 220) * Math.abs(target - progress))));
+    transition.setInterpolator(new PathInterpolator(.2f, 0f, 0f, 1f));
+    transition.addUpdateListener(animator -> drawProgress((float) animator.getAnimatedValue()));
+    transition.start();
+  }
+
+  private void drawProgress(float value) {
+    progress = value;
+    scrim.setAlpha(value);
     for (int i = 0; i < actions.getChildCount(); i++) {
       View action = actions.getChildAt(i);
-      action.animate().cancel();
-      action.setAlpha(1f);
-      action.setTranslationY(0f);
+      float delay = (actions.getChildCount() - i - 1) * .12f;
+      float reveal = Math.max(0f, Math.min(1f, (value - delay) / (1f - delay)));
+      action.setAlpha(reveal);
+      action.setTranslationY(activity.dp(18) * (1f - reveal));
+      action.setClickable(expanded && reveal > .5f);
     }
-    actions.setVisibility(GONE);
-    list.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_AUTO);
-    styleAdd();
-    return true;
+    if (!expanded && value == 0f) {
+      actions.setVisibility(GONE);
+      scrim.setVisibility(GONE);
+      list.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+    }
+  }
+
+  @Override
+  protected void onDetachedFromWindow() {
+    if (transition != null) transition.cancel();
+    super.onDetachedFromWindow();
   }
 
   private void styleAdd() {
     add.setContentDescription(expanded ? "关闭添加菜单" : "添加");
     add.setImageResource(expanded ? R.drawable.ic_close : R.drawable.ic_add);
-    add.setImageTintList(ColorStateList.valueOf(expanded ? ON_PRIMARY : activity.palette.onPrimaryContainer));
+    add.setImageTintList(ColorStateList.valueOf(expanded ? activity.palette.onPrimary : activity.palette.onPrimaryContainer));
     add.setBackground(clickable(activity, surface(activity,
         expanded ? activity.palette.primary : activity.palette.primaryContainer, 16)));
   }

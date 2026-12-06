@@ -45,7 +45,7 @@ final class ExamHistory {
       LinearLayout card = new LinearLayout(activity);
       card.setOrientation(LinearLayout.VERTICAL);
       card.setPadding(activity.dp(4), activity.dp(4), activity.dp(4), activity.dp(4));
-      card.setBackground(activity.bg(ExpressiveTheme.SURFACE_LOWEST));
+      card.setBackground(activity.bg(activity.palette.surfaceLowest));
       TextView score = activity.label(record.optString("score") + " / " + record.optString("total") + " 分", 22);
       score.setTextColor(activity.palette.primary);
       score.setPadding(activity.dp(12), activity.dp(8), activity.dp(12), 0);

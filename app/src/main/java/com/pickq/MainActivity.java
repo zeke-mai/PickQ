@@ -89,11 +89,14 @@ public class MainActivity extends Activity {
     return randomPractice ? "randomRight" : "right";
   }
 
-  Palette palette = Palette.LAVENDER;
+  Palette paletteChoice = Palette.LAVENDER;
+  boolean darkMode;
+  Colors palette = new Colors(paletteChoice, false);
 
   public void onCreate(Bundle b) {
     super.onCreate(b);
     prefs = getSharedPreferences("settings", 0);
+    darkMode = prefs.getBoolean("darkMode", false);
     applyPalette(Palette.read(prefs.getString("themePalette", "")));
     try {
       File f = new File(getFilesDir(), "banks.json");
@@ -201,7 +204,7 @@ public class MainActivity extends Activity {
     t.setTextSize(size);
     t.setLineSpacing(dp(2), 1.10f);
     if (size >= 18) emphasize(t, 650);
-    t.setTextColor(ON_SURFACE);
+    t.setTextColor(palette.onSurface);
     t.setPadding(dp(12), dp(12), dp(12), dp(12));
     return t;
   }
@@ -215,7 +218,7 @@ public class MainActivity extends Activity {
     b.setText(s);
     b.setAllCaps(false);
     b.setTextSize(15);
-    b.setTextColor(ON_SECONDARY_CONTAINER);
+    b.setTextColor(palette.onSurface);
     emphasize(b, 550);
     b.setStateListAnimator(null);
     b.setMinWidth(dp(48));
@@ -235,7 +238,7 @@ public class MainActivity extends Activity {
   void stylePrimary(Button button) {
     int[][] states = {{-android.R.attr.state_enabled}, {}};
     button.setTextColor(new android.content.res.ColorStateList(
-        states, new int[] {ON_SURFACE_VARIANT, ON_PRIMARY}));
+        states, new int[] {palette.onSurfaceVariant, palette.onPrimary}));
     android.graphics.drawable.StateListDrawable shape = new android.graphics.drawable.StateListDrawable();
     shape.addState(states[0], surface(this, palette.surfaceContainer, 24));
     shape.addState(states[1], clickable(this, surface(this, palette.primary, 24)));
@@ -299,7 +302,7 @@ public class MainActivity extends Activity {
       int countInFolder = 0;
       for (JSONObject item : items) if (name.equals(item.optString("folder"))) countInFolder++;
       MaterialComponents.listItem(this, name, countInFolder + " 个题库", R.drawable.ic_folder,
-          palette.surfaceContainer, ON_SURFACE, i == 0, i == folders.size() - 1,
+          palette.surfaceContainer, palette.onSurface, i == 0, i == folders.size() - 1,
           () -> folderPage(name));
     }
     MaterialComponents.section(this, "未分组题库", null);
@@ -339,7 +342,7 @@ public class MainActivity extends Activity {
           item.optJSONArray("questions").length()
               + " 题 · 导入于 "
               + android.text.format.DateFormat.format("yyyy-MM-dd HH:mm", item.optLong("imported")),
-          R.drawable.ic_library, palette.surfaceLow, ON_SURFACE, i == 0, i == items.size() - 1,
+          R.drawable.ic_library, palette.surfaceLow, palette.onSurface, i == 0, i == items.size() - 1,
           () -> {
             bank = item;
             put(bank, "visited", System.currentTimeMillis());
@@ -650,7 +653,7 @@ public class MainActivity extends Activity {
 
   void cloudCard() {
     MaterialComponents.listItem(this,
-        "云端题库", null, 0, palette.surfaceContainer, ON_SURFACE, true, true,
+        "云端题库", null, 0, palette.surfaceContainer, palette.onSurface, true, true,
         () ->
             new AlertDialog.Builder(this)
                 .setTitle("云端题库")
@@ -823,7 +826,7 @@ public class MainActivity extends Activity {
                 + report.warnings,
             14));
     TextView rules = label("点击题目可修改或排除；未修正的格式错误题不会导入。缺少标准答案的题将以人工判分方式导入。", 12);
-    rules.setTextColor(ON_SURFACE_VARIANT);
+    rules.setTextColor(palette.onSurfaceVariant);
     content.addView(rules);
     skipImportDuplicates = new CheckBox(this);
     skipImportDuplicates.setText("跳过当前文档内的完全重复题");
@@ -890,7 +893,7 @@ public class MainActivity extends Activity {
                     + "\n"
                     + issue);
             view.setTextColor(
-                !entry.valid() ? 0xffcb3344 : !entry.duplicate.isEmpty() ? 0xff9b6819 : ON_SURFACE);
+                !entry.valid() ? palette.incorrect : !entry.duplicate.isEmpty() ? palette.warning : palette.onSurface);
             return view;
           }
         });
@@ -1046,7 +1049,7 @@ public class MainActivity extends Activity {
   }
 
   private void bankAction(String title, boolean first, boolean last, Runnable action) {
-    MaterialComponents.listItem(this, title, null, 0, palette.surfaceLow, ON_SURFACE, first, last, action);
+    MaterialComponents.listItem(this, title, null, 0, palette.surfaceLow, palette.onSurface, first, last, action);
   }
 
   boolean randomPractice;
@@ -1198,14 +1201,14 @@ public class MainActivity extends Activity {
       row.setGravity(Gravity.CENTER_VERTICAL);
       row.setMinimumHeight(dp(48));
       row.setBackground(new android.graphics.drawable.RippleDrawable(
-          android.content.res.ColorStateList.valueOf(palette.ripple), bg(Color.WHITE), null));
+          android.content.res.ColorStateList.valueOf(palette.ripple), bg(palette.surfaceLowest), null));
       TextView title = label(q.optString("title"), 15);
       title.setSingleLine(true);
       title.setEllipsize(android.text.TextUtils.TruncateAt.END);
       row.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
       TextView count = label("错 " + q.optInt("wrong") + " 次", 13);
       count.setSingleLine(true);
-      count.setTextColor(0xffa61d2d);
+      count.setTextColor(palette.incorrect);
       row.addView(count);
       row.setFocusable(true);
       row.setOnClickListener(v -> showMistake(q));
@@ -1237,7 +1240,7 @@ public class MainActivity extends Activity {
     }
     String reference = q.optString("answer");
     TextView answer = label("参考答案：" + (reference.isEmpty() ? "未提供" : reference), 16);
-    answer.setTextColor(0xff14683c);
+    answer.setTextColor(palette.correct);
     box.addView(answer);
     settingsDialog(title, box, "关闭", null).show();
   }
@@ -1355,7 +1358,7 @@ public class MainActivity extends Activity {
     FrameLayout stage = new FrameLayout(this);
     LinearLayout front = new LinearLayout(this);
     front.setOrientation(LinearLayout.VERTICAL);
-    front.setBackground(surface(this, SURFACE_LOWEST, 28));
+    front.setBackground(surface(this, palette.surfaceLowest, 28));
     front.setPadding(dp(8), dp(8), dp(8), dp(8));
     TextView typeBadge = label(q.optString("type"), 13);
     typeBadge.setTextColor(palette.primary);
@@ -1480,11 +1483,11 @@ public class MainActivity extends Activity {
         body.addView(label("参考答案：" + reference, 16));
       } else {
         TextView referenceLine = label("参考答案：" + (reference.isEmpty() ? "未提供" : reference), 16);
-        referenceLine.setTextColor(0xff14683c);
+        referenceLine.setTextColor(palette.correct);
         referenceLine.setPadding(dp(12), dp(8), dp(12), dp(3));
         body.addView(referenceLine);
         TextView selectedLine = label("选择答案：" + displayedChoice(q, answer(q)), 16);
-        selectedLine.setTextColor(0xffa61d2d);
+        selectedLine.setTextColor(palette.incorrect);
         selectedLine.setPadding(dp(12), dp(3), dp(12), dp(8));
         body.addView(selectedLine);
       }
@@ -1691,12 +1694,12 @@ public class MainActivity extends Activity {
     TextView yes = label("  " + (hidden ? "—" : right), 14);
     yes.setPadding(dp(2), 0, dp(4), 0);
     yes.setCompoundDrawablesWithIntrinsicBounds(new ResultIcon(true), null, null, null);
-    yes.setTextColor(0xff16834a);
+    yes.setTextColor(palette.correct);
     yes.setContentDescription(hidden ? "交卷后显示答对数量" : "答对 " + right + " 题");
     TextView no = label("  " + (hidden ? "—" : (graded - right)), 14);
     no.setPadding(dp(2), 0, dp(4), 0);
     no.setCompoundDrawablesWithIntrinsicBounds(new ResultIcon(false), null, null, null);
-    no.setTextColor(0xffd33443);
+    no.setTextColor(palette.incorrect);
     no.setContentDescription(hidden ? "交卷后显示答错数量" : "答错 " + (graded - right) + " 题");
     resultStats.addView(yes);
     resultStats.addView(no);
@@ -1925,13 +1928,13 @@ public class MainActivity extends Activity {
         int color = palette.surfaceContainer;
         String status = "未答";
         if (answered) {
-          color = ungraded ? palette.primaryContainer : correct ? 0xffc9f0db : 0xffffd7d7;
+          color = ungraded ? palette.primaryContainer : correct ? palette.correctContainer : palette.errorContainer;
           status = ungraded ? (ungradedExam ? "已作答" : "已作答，未判分") : correct ? "答对" : "答错";
         }
         GradientDrawable tile = outlined(MainActivity.this, color, 14, position == index);
         number.setBackground(tile);
         number.setGravity(Gravity.CENTER);
-        number.setTextColor(ON_SURFACE);
+        number.setTextColor(palette.onSurface);
         number.setTextSize(15);
         number.setText(String.valueOf(position + 1));
         number.setContentDescription("第 " + (position + 1) + " 题，" + status + (position == index ? "，当前题" : ""));
@@ -1984,7 +1987,7 @@ public class MainActivity extends Activity {
     public void draw(android.graphics.Canvas canvas) {
       android.graphics.Paint paint =
           new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-      paint.setColor(ok ? 0xff16834a : 0xffd33443);
+      paint.setColor(ok ? palette.correct : palette.incorrect);
       android.graphics.Rect bounds = getBounds();
       canvas.save();
       canvas.translate(bounds.left, bounds.top);
@@ -2138,17 +2141,17 @@ public class MainActivity extends Activity {
       String key = (String) option.getTag();
       boolean selected = draft.contains(key);
       int background = selected ? palette.primaryContainer : palette.surfaceLow;
-      int foreground = ON_SURFACE;
+      int foreground = palette.onSurface;
       String marker = "";
       if (showResult) {
         if (expectedAnswer.contains(key)) {
           if (multi && !selected) marker = "+ 漏选";
-          background = selected || !multi ? 0xffc9f0db : 0xffffe5b4;
-          foreground = selected || !multi ? 0xff14683c : 0xff7c4a00;
+          background = selected || !multi ? palette.correctContainer : palette.warningContainer;
+          foreground = selected || !multi ? palette.correct : palette.warning;
         } else if (selected) {
           if (multi) marker = "× 错选";
-          background = 0xffffd7d7;
-          foreground = 0xffc62828;
+          background = palette.errorContainer;
+          foreground = palette.wrongChoice;
         }
       }
       char letter = (char) ('A' + displayedIndex++);
@@ -2157,7 +2160,7 @@ public class MainActivity extends Activity {
       row.status.setVisibility(marker.isEmpty() ? View.GONE : View.VISIBLE);
       if (!marker.isEmpty()) {
         row.status.setText(marker);
-        row.status.setTextColor(Color.WHITE);
+        row.status.setTextColor(palette.badgeInk);
         row.status.setBackground(bg(foreground));
       }
       option.setSelected(selected);
@@ -2255,8 +2258,8 @@ public class MainActivity extends Activity {
         });
     settingsRow(
         box, row,
-        destructive ? 0xffa61d2d : ON_SURFACE,
-        destructive ? 0xffffeff0 : palette.surfaceLow);
+        destructive ? palette.incorrect : palette.onSurface,
+        destructive ? palette.destructiveContainer : palette.surfaceLow);
   }
 
   void toggle(LinearLayout box, String title, String key) {
@@ -2268,7 +2271,7 @@ public class MainActivity extends Activity {
           prefs.edit().putBoolean(key, v).apply();
           orders.clear();
         });
-    settingsRow(box, s, ON_SURFACE, palette.surfaceLow);
+    settingsRow(box, s, palette.onSurface, palette.surfaceLow);
   }
 
   boolean shuffleOptions(JSONObject q) {
@@ -2419,12 +2422,23 @@ public class MainActivity extends Activity {
     AlertDialog dialog = settingsDialog(
         "总设置 · v" + BuildConfig.VERSION_NAME, box, "保存",
         (d, w) -> prefs.edit().putString("repo", repo.getText().toString().trim()).apply());
-    settingsAction(box, dialog, "主题颜色 · " + palette.label, false, this::chooseThemeColor);
+    settingsAction(box, dialog, "主题颜色 · " + paletteChoice.label, false, this::chooseThemeColor);
+    Switch dark = new Switch(this);
+    dark.setText("暗黑模式");
+    dark.setChecked(darkMode);
+    dark.setOnCheckedChangeListener((control, checked) -> {
+      prefs.edit().putBoolean("darkMode", checked).apply();
+      darkMode = checked;
+      dialog.dismiss();
+      applyPalette(paletteChoice);
+      home();
+    });
+    settingsRow(box, dark, palette.onSurface, palette.surfaceLow);
     toggle(box, "启动时检查更新", "updates");
     repo.setHint("GitHub 账号/仓库");
     repo.setSingleLine(true);
     repo.setText(prefs.getString("repo", BuildConfig.UPDATE_REPO));
-    settingsRow(box, repo, ON_SURFACE, palette.surfaceLow);
+    settingsRow(box, repo, palette.onSurface, palette.surfaceLow);
     settingsAction(
         box, null, "检查更新", false,
         () -> {
@@ -2439,20 +2453,21 @@ public class MainActivity extends Activity {
     RadioGroup choices = new RadioGroup(this);
     choices.setOrientation(LinearLayout.VERTICAL);
     for (Palette candidate : Palette.values()) {
+      Colors preview = new Colors(candidate, darkMode);
       RadioButton row = new RadioButton(this);
       row.setId(View.generateViewId());
       row.setTag(candidate);
       row.setText(candidate.label);
       row.setTextSize(16);
-      row.setTextColor(candidate.onPrimaryContainer);
-      row.setButtonTintList(android.content.res.ColorStateList.valueOf(candidate.primary));
+      row.setTextColor(preview.onPrimaryContainer);
+      row.setButtonTintList(android.content.res.ColorStateList.valueOf(preview.primary));
       row.setMinHeight(dp(52));
       row.setPadding(dp(12), 0, dp(12), 0);
-      row.setBackground(outlined(this, candidate.primaryContainer, 14, false));
+      row.setBackground(outlined(this, preview.primaryContainer, 14, false));
       RadioGroup.LayoutParams rowLayout = new RadioGroup.LayoutParams(-1, -2);
       rowLayout.bottomMargin = dp(8);
       choices.addView(row, rowLayout);
-      if (candidate == palette) choices.check(row.getId());
+      if (candidate == paletteChoice) choices.check(row.getId());
     }
     content.addView(choices);
     AlertDialog dialog = settingsDialog("主题颜色", content, "应用", (d, w) -> {
@@ -2468,10 +2483,19 @@ public class MainActivity extends Activity {
   }
 
   private void applyPalette(Palette selected) {
-    palette = selected;
-    getTheme().applyStyle(selected.nativeStyle, true);
+    paletteChoice = selected;
+    palette = new Colors(selected, darkMode);
+    android.content.res.Resources.Theme theme = getResources().newTheme();
+    theme.applyStyle(darkMode ? R.style.PickQDarkTheme : R.style.AppTheme, true);
+    theme.applyStyle(darkMode ? selected.darkStyle : selected.nativeStyle, true);
+    getTheme().setTo(theme);
     getWindow().setStatusBarColor(palette.surface);
     if (android.os.Build.VERSION.SDK_INT >= 27) getWindow().setNavigationBarColor(palette.surface);
+    View decor = getWindow().getDecorView();
+    int systemUi = decor.getSystemUiVisibility();
+    int lightBars = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+    if (android.os.Build.VERSION.SDK_INT >= 27) lightBars |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+    decor.setSystemUiVisibility(darkMode ? systemUi & ~lightBars : systemUi | lightBars);
   }
 
   void checkUpdate(boolean user) {

@@ -6,15 +6,14 @@ import android.text.style.ForegroundColorSpan;
 
 /** Marks text differences for review. These marks do not grade an answer. */
 final class AnswerDifferences {
-  private static final int RED = 0xffb42332;
   private static final long MAX_MATRIX_CELLS = 1_000_000;
 
   private AnswerDifferences() {}
 
-  static CharSequence[] highlight(String submitted, String reference) {
+  static CharSequence[] highlight(String submitted, String reference, int differenceColor) {
     if (reference.trim().isEmpty() || submitted.equals(reference))
       return new CharSequence[] {submitted, reference};
-    Text left = new Text(submitted), right = new Text(reference);
+    Text left = new Text(submitted, differenceColor), right = new Text(reference, differenceColor);
     int start = 0, endLeft = left.size, endRight = right.size;
     while (start < endLeft && start < endRight && left.points[start] == right.points[start]) start++;
     while (endLeft > start && endRight > start && left.points[endLeft - 1] == right.points[endRight - 1]) {
@@ -50,10 +49,12 @@ final class AnswerDifferences {
   private static final class Text {
     final SpannableString styled;
     final int[] points, offsets;
+    final int differenceColor;
     int size;
 
-    Text(String text) {
+    Text(String text, int differenceColor) {
       styled = new SpannableString(text);
+      this.differenceColor = differenceColor;
       points = new int[text.length()];
       offsets = new int[text.length() + 1];
       for (int i = 0; i < text.length();) {
@@ -69,7 +70,7 @@ final class AnswerDifferences {
     void mark(int start, int end) {
       if (start == end) return;
       int last = end - 1;
-      styled.setSpan(new ForegroundColorSpan(RED), offsets[start],
+      styled.setSpan(new ForegroundColorSpan(differenceColor), offsets[start],
           offsets[last] + Character.charCount(points[last]), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     }
   }

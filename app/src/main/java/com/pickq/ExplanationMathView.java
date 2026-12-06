@@ -30,7 +30,7 @@ final class ExplanationMathView extends WebView {
     getSettings().setAllowFileAccess(false);
     getSettings().setAllowContentAccess(false);
     getSettings().setJavaScriptEnabled(true);
-    byte[] html = document(text).getBytes(StandardCharsets.UTF_8);
+    byte[] html = document(text, activity.palette.onSurface).getBytes(StandardCharsets.UTF_8);
     setWebViewClient(new WebViewClient() {
       @Override
       public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -76,7 +76,7 @@ final class ExplanationMathView extends WebView {
     return null;
   }
 
-  private static String document(String text) {
+  private static String document(String text, int ink) {
     return """
         <!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -84,7 +84,7 @@ final class ExplanationMathView extends WebView {
               content="default-src 'none'; script-src 'self'; font-src 'self'; style-src 'self' 'unsafe-inline'">
         <link rel="stylesheet" href="katex.min.css">
         <style>
-          body { margin: 0; color: #201b28; font: 16px/1.5 sans-serif; }
+          body { margin: 0; color: #%s; font: 16px/1.5 sans-serif; }
           main { white-space: pre-wrap; overflow-wrap: anywhere; }
           .katex-display {
             display: flex;
@@ -103,7 +103,8 @@ final class ExplanationMathView extends WebView {
         <script defer src="katex.min.js"></script>
         <script defer src="auto-render.min.js"></script>
         <script defer src="render.js"></script>
-        </head><body><main>""" + TextUtils.htmlEncode(text) + "</main></body></html>";
+        </head><body><main>""".replace("%s", Integer.toHexString(ink & 0x00ffffff))
+        + TextUtils.htmlEncode(text) + "</main></body></html>";
   }
 
   @Override

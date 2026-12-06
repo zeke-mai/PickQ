@@ -66,7 +66,7 @@ final class DuplicateQuestions {
     Button delete = activity.button("删除", () -> {
       if (!selected.isEmpty()) confirmDelete(questions, new LinkedHashSet<>(selected), report);
     });
-    delete.setTextColor(0xffa61d2d);
+    delete.setTextColor(activity.palette.incorrect);
     setAvailable(edit, false);
     setAvailable(delete, false);
     for (int index : group) {

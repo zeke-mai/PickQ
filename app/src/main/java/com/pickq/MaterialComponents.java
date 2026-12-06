@@ -22,7 +22,7 @@ final class MaterialComponents {
   static ImageButton iconButton(MainActivity activity, int icon, String description, Runnable action) {
     ImageButton button = new ImageButton(activity);
     button.setImageResource(icon);
-    button.setImageTintList(ColorStateList.valueOf(ON_SURFACE));
+    button.setImageTintList(ColorStateList.valueOf(activity.palette.onSurface));
     button.setScaleType(ImageView.ScaleType.CENTER);
     button.setPadding(0, 0, 0, 0);
     button.setBackground(new InsetDrawable(
@@ -40,7 +40,7 @@ final class MaterialComponents {
     header.setPaddingRelative(activity.dp(4), activity.dp(8), activity.dp(4), 0);
     TextView label = activity.label(title, 16);
     emphasize(label, 650);
-    label.setTextColor(ON_SURFACE_VARIANT);
+    label.setTextColor(activity.palette.onSurfaceVariant);
     markHeading(label);
     header.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
     if (action != null) header.addView(action);
@@ -87,13 +87,13 @@ final class MaterialComponents {
     copy.addView(headline);
     if (subtitle != null) {
       TextView support = activity.label(subtitle, 14);
-      support.setTextColor(ON_SURFACE_VARIANT);
+      support.setTextColor(activity.palette.onSurfaceVariant);
       support.setPadding(0, 0, 0, 0);
       copy.addView(support);
     }
     row.addView(copy, new LinearLayout.LayoutParams(0, -2, 1));
 
-    ImageView trailing = decorativeIcon(activity, R.drawable.ic_chevron_end, ON_SURFACE_VARIANT);
+    ImageView trailing = decorativeIcon(activity, R.drawable.ic_chevron_end, activity.palette.onSurfaceVariant);
     LinearLayout.LayoutParams trailingLayout =
         new LinearLayout.LayoutParams(activity.dp(24), activity.dp(24));
     trailingLayout.setMarginStart(activity.dp(12));
@@ -122,8 +122,8 @@ final class MaterialComponents {
     shape.addState(new int[] {-android.R.attr.state_enabled},
         surface(activity, activity.palette.surfaceContainer, 12));
     shape.addState(new int[] {android.R.attr.state_focused},
-        outlined(activity, SURFACE_LOWEST, 12, true));
-    shape.addState(new int[0], outlined(activity, SURFACE_LOWEST, 12, false));
+        outlined(activity, activity.palette.surfaceLowest, 12, true));
+    shape.addState(new int[0], outlined(activity, activity.palette.surfaceLowest, 12, false));
     return shape;
   }
 }
