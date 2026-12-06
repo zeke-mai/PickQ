@@ -30,6 +30,7 @@ public class MainActivity extends Activity {
   boolean exam = false, review = false;
   String screen = "home";
   LinearLayout root, body, bar;
+  HomeActions homeActions;
   boolean downloading;
   FrameLayout practiceViewport;
   final Map<Integer, PracticePage> practicePages = new HashMap<>();
@@ -243,6 +244,7 @@ public class MainActivity extends Activity {
 
   void shell(String title) {
     if (questionOverview != null) questionOverview.dismiss();
+    homeActions = null;
     pageRevision++;
     practiceViewport = null;
     practicePages.clear();
@@ -306,45 +308,10 @@ public class MainActivity extends Activity {
     bankList(ungrouped);
     if (banks.length() == 0) body.addView(label("暂无题库", 15));
     cloudCard();
-    addHomeFab();
-  }
-
-  private void addHomeFab() {
     ScrollView list = (ScrollView) body.getParent();
     root.removeView(list);
-    FrameLayout layer = new FrameLayout(this);
-    root.addView(layer, new LinearLayout.LayoutParams(-1, 0, 1));
-    list.setPadding(0, 0, 0, dp(80));
-    list.setClipToPadding(false);
-    layer.addView(list, new FrameLayout.LayoutParams(-1, -1));
-
-    ImageButton add = new ImageButton(this);
-    add.setImageResource(R.drawable.ic_add);
-    add.setImageTintList(android.content.res.ColorStateList.valueOf(palette.onPrimaryContainer));
-    add.setScaleType(ImageView.ScaleType.CENTER);
-    add.setPadding(0, 0, 0, 0);
-    add.setBackground(clickable(this, surface(this, palette.primaryContainer, 16)));
-    add.setStateListAnimator(null);
-    add.setElevation(dp(6));
-    add.setContentDescription("添加");
-    add.setOnClickListener(v -> showHomeActions(add));
-    FrameLayout.LayoutParams placement =
-        new FrameLayout.LayoutParams(dp(56), dp(56), Gravity.BOTTOM | Gravity.END);
-    placement.setMarginEnd(dp(4));
-    placement.bottomMargin = dp(8);
-    layer.addView(add, placement);
-  }
-
-  private void showHomeActions(View anchor) {
-    PopupMenu popup = new PopupMenu(this, anchor, Gravity.END);
-    MenuItem importBank = popup.getMenu().add("导入题库");
-    popup.getMenu().add("新建文件夹");
-    popup.setOnMenuItemClickListener(item -> {
-      if (item == importBank) chooseQuestionFile();
-      else createFolder(null);
-      return true;
-    });
-    popup.show();
+    homeActions = new HomeActions(this, list, this::chooseQuestionFile, () -> createFolder(null));
+    root.addView(homeActions, new LinearLayout.LayoutParams(-1, 0, 1));
   }
 
   private void chooseQuestionFile() {
@@ -2446,6 +2413,7 @@ public class MainActivity extends Activity {
   }
 
   void settings() {
+    if (homeActions != null) homeActions.close();
     LinearLayout box = settingsContent();
     EditText repo = new EditText(this);
     AlertDialog dialog = settingsDialog(
@@ -2708,6 +2676,7 @@ public class MainActivity extends Activity {
 
   @Override
   public void onBackPressed() {
+    if (homeActions != null && homeActions.close()) return;
     if (screen.equals("import")) {
       cancelImport();
       return;

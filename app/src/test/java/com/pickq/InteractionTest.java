@@ -974,7 +974,7 @@ public class InteractionTest {
     activity.home();
     ViewGroup layer = (ViewGroup) activity.root.getChildAt(1);
     View list = layer.getChildAt(0);
-    View fab = layer.getChildAt(1);
+    View fab = layer.getChildAt(3);
     assertTrue(list instanceof android.widget.ScrollView);
     assertTrue(fab instanceof android.widget.ImageButton);
     assertEquals("添加", fab.getContentDescription());
@@ -985,17 +985,21 @@ public class InteractionTest {
     assertEquals(Gravity.BOTTOM | Gravity.END, placement.gravity);
     assertTrue(list.getPaddingBottom() >= placement.height + placement.bottomMargin);
     assertTrue(fab.performClick());
-    android.widget.PopupMenu menu = org.robolectric.shadows.ShadowPopupMenu.getLatestPopupMenu();
-    assertEquals(2, menu.getMenu().size());
-    assertEquals("导入题库", menu.getMenu().getItem(0).getTitle());
-    assertEquals("新建文件夹", menu.getMenu().getItem(1).getTitle());
-    assertTrue(shadowOf(menu).getOnMenuItemClickListener().onMenuItemClick(menu.getMenu().getItem(0)));
+    View importButton = withText(layer, "导入题库");
+    View folderButton = withText(layer, "新建文件夹");
+    assertSame(importButton.getParent(), folderButton.getParent());
+    View actions = (View) importButton.getParent();
+    assertEquals(View.VISIBLE, actions.getVisibility());
+    assertEquals("关闭添加菜单", fab.getContentDescription());
+    activity.onBackPressed();
+    assertEquals(View.GONE, actions.getVisibility());
+    fab.performClick();
+    assertTrue(importButton.performClick());
     assertEquals(android.content.Intent.ACTION_OPEN_DOCUMENT,
         shadowOf(activity).getNextStartedActivity().getAction());
-    menu.dismiss();
+    assertEquals(View.GONE, actions.getVisibility());
     fab.performClick();
-    menu = org.robolectric.shadows.ShadowPopupMenu.getLatestPopupMenu();
-    assertTrue(shadowOf(menu).getOnMenuItemClickListener().onMenuItemClick(menu.getMenu().getItem(1)));
+    assertTrue(folderButton.performClick());
     assertNotNull(withText(ShadowAlertDialog.getLatestAlertDialog().getWindow().getDecorView(), "新建文件夹"));
   }
 
