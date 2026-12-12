@@ -2,10 +2,7 @@ package com.pickq;
 
 import static com.pickq.ExpressiveTheme.*;
 
-import android.content.res.ColorStateList;
-import android.graphics.Color;
-import android.graphics.drawable.ColorDrawable;
-import android.graphics.drawable.RippleDrawable;
+import android.graphics.drawable.InsetDrawable;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.widget.Button;
@@ -44,8 +41,10 @@ final class CutQuestions {
     action.setTextSize(18);
     action.setPadding(0, 0, 0, 0);
     action.setGravity(Gravity.CENTER);
-    action.setBackground(new RippleDrawable(
-        ColorStateList.valueOf(activity.palette.ripple), null, new ColorDrawable(Color.WHITE)));
+    emphasize(action, 650);
+    action.setTooltipText("移入斩题库");
+    action.setBackground(new InsetDrawable(clickable(activity,
+        surface(activity, activity.palette.primaryContainer, 20)), activity.dp(4)));
     action.setLayoutParams(new LinearLayout.LayoutParams(activity.dp(48), activity.dp(48)));
     return action;
   }
@@ -60,31 +59,24 @@ final class CutQuestions {
       JSONObject question = questions.optJSONObject(i);
       if (contains(question)) cut.add(question);
     }
-    for (int i = 0; i < cut.size(); i++) addRow(cut.get(i), i == 0, i == cut.size() - 1);
-    if (cut.isEmpty()) {
-      TextView empty = activity.label("暂无斩题", 16);
-      empty.setGravity(Gravity.CENTER);
-      empty.setTextColor(activity.palette.onSurfaceVariant);
-      empty.setMinimumHeight(activity.dp(112));
-      empty.setBackground(surface(activity, activity.palette.surfaceLow, 24));
-      activity.body.addView(empty, new LinearLayout.LayoutParams(-1, -2));
-    }
+    for (JSONObject question : cut) addRow(question);
+    if (cut.isEmpty()) MaterialComponents.empty(activity, R.drawable.ic_archive, "暂无斩题",
+        "练习时点「斩」可暂时移除已掌握的题目，之后可以在这里恢复。");
   }
 
-  private void addRow(JSONObject question, boolean first, boolean last) {
+  private void addRow(JSONObject question) {
     LinearLayout row = new LinearLayout(activity);
     row.setGravity(Gravity.CENTER_VERTICAL);
     row.setMinimumHeight(activity.dp(64));
     row.setPaddingRelative(activity.dp(4), activity.dp(6), activity.dp(10), activity.dp(6));
-    row.setBackground(MaterialComponents.groupedSurface(
-        activity, activity.palette.surfaceLow, 24, first, last));
+    row.setBackground(card(activity));
 
     TextView title = activity.label(question.optString("title"), 16);
     title.setMinHeight(activity.dp(48));
     title.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
     title.setMaxLines(2);
     title.setEllipsize(TextUtils.TruncateAt.END);
-    title.setBackground(clickable(activity, surface(activity, activity.palette.surfaceLow, 16)));
+    title.setBackground(clickable(activity, surface(activity, activity.palette.surfaceLowest, 16)));
     title.setFocusable(true);
     title.setOnClickListener(view -> activity.showMistake(question, "斩题详情"));
     row.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
@@ -96,10 +88,8 @@ final class CutQuestions {
     });
     restore.setContentDescription("恢复：" + question.optString("title"));
     restore.setTextColor(activity.palette.onPrimaryContainer);
-    restore.setBackground(clickable(activity, surface(activity, activity.palette.primaryContainer, 24)));
+    restore.setBackground(clickable(activity, surface(activity, activity.palette.primaryContainer, CONTROL_RADIUS)));
     row.addView(restore);
-    LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(-1, -2);
-    layout.topMargin = activity.dp(first ? 4 : 2);
-    activity.body.addView(row, layout);
+    activity.body.addView(row, MaterialComponents.rowLayout(activity, 8));
   }
 }

@@ -39,6 +39,7 @@ final class ExamFlow {
     Map<String, EditText[]> inputs = new LinkedHashMap<>();
     int numeric = android.text.InputType.TYPE_CLASS_NUMBER;
     int decimal = numeric | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL;
+    MaterialComponents.caption(activity, box, "计分与选项");
     CheckBox autoScore = new CheckBox(activity);
     autoScore.setText("按总分自动分配");
     activity.settingsRow(box, autoScore, activity.palette.onSurface, activity.palette.surfaceLow);
@@ -51,6 +52,7 @@ final class ExamFlow {
     box.addView(allocationHint);
     activity.toggle(box, "选项乱序", "examShuffle");
     activity.toggle(box, "判断题选项乱序", "examJudgmentShuffle");
+    MaterialComponents.caption(activity, box, "题型与分值");
     for (Map.Entry<String, ArrayList<JSONObject>> group : groups.entrySet()) {
       String type = group.getKey();
       int available = group.getValue().size();
@@ -210,17 +212,13 @@ final class ExamFlow {
     TextView title = activity.label(caption, 13);
     title.setPadding(0, activity.dp(8), 0, activity.dp(4));
     field.addView(title);
-    EditText input = new EditText(activity);
+    EditText input = MaterialComponents.field(activity, caption);
     input.setId(View.generateViewId());
     title.setLabelFor(input.getId());
     input.setInputType(inputType);
     input.setSingleLine(true);
     input.setText(value);
-    input.setTextSize(16);
-    input.setTextColor(activity.palette.onSurface);
     input.setPadding(activity.dp(10), activity.dp(8), activity.dp(10), activity.dp(8));
-    input.setMinimumHeight(activity.dp(48));
-    input.setBackground(MaterialComponents.outlinedField(activity));
     field.addView(input, new LinearLayout.LayoutParams(-1, -2));
     row.addView(field, new LinearLayout.LayoutParams(0, -2, 1));
     return input;
@@ -279,6 +277,11 @@ final class ExamFlow {
     result.setTextColor(activity.palette.primary);
     result.setBackground(activity.bg(activity.palette.primaryContainer));
     box.addView(result, new LinearLayout.LayoutParams(-1, -2));
+    TextView breakdown = activity.label("共 " + activity.questions.size() + " 题  ·  已答 "
+        + answered + " 题  ·  答对 " + right + " 题", 15);
+    breakdown.setGravity(Gravity.CENTER);
+    breakdown.setTextColor(activity.palette.onSurfaceVariant);
+    box.addView(breakdown);
     activity.settingsDialog("考试成绩", box, "查看试卷", null).show();
   }
 

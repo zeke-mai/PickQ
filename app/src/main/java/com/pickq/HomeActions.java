@@ -7,7 +7,6 @@ import android.content.res.ColorStateList;
 import android.graphics.drawable.Drawable;
 import android.view.Gravity;
 import android.view.View;
-import android.view.animation.PathInterpolator;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
@@ -16,7 +15,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 
 final class HomeActions extends FrameLayout {
-  private static final int FAB_BOTTOM = 8;
+  private static final int FAB_BOTTOM = 12;
   private static final int FAB_SIZE = 56;
   private final MainActivity activity;
   private final ScrollView list;
@@ -33,11 +32,12 @@ final class HomeActions extends FrameLayout {
     this.list = list;
     setClipChildren(false);
     list.setPadding(0, 0, 0, activity.dp(80));
-    list.setClipToPadding(false);
+    list.setClipToPadding(true);
+    list.setVerticalFadingEdgeEnabled(true);
+    list.setFadingEdgeLength(activity.dp(12));
     addView(list, new LayoutParams(-1, -1));
 
     scrim = new View(activity);
-    scrim.setBackgroundColor(activity.darkMode ? 0x30000000 : 0x38000000);
     scrim.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
     scrim.setOnClickListener(view -> close());
     scrim.setVisibility(GONE);
@@ -55,10 +55,13 @@ final class HomeActions extends FrameLayout {
     add = new ImageButton(activity);
     add.setScaleType(ImageView.ScaleType.CENTER);
     add.setPadding(0, 0, 0, 0);
-    add.setStateListAnimator(null);
-    add.setElevation(activity.dp(6));
+    UiMotion.press(add);
+    add.setElevation(activity.dp(5));
     add.setOnClickListener(view -> { if (!close()) expand(); });
-    styleAdd();
+    add.setImageResource(R.drawable.ic_add);
+    add.setImageTintList(ColorStateList.valueOf(activity.palette.onPrimary));
+    add.setBackground(filled(activity, surface(activity, activity.palette.primary, FAB_SIZE / 2)));
+    add.setContentDescription("添加");
     addView(add, placement(activity.dp(FAB_SIZE), activity.dp(FAB_SIZE), FAB_BOTTOM));
   }
 
@@ -68,14 +71,15 @@ final class HomeActions extends FrameLayout {
       run.run();
     });
     Drawable symbol = activity.getDrawable(icon).mutate();
-    symbol.setTint(activity.palette.onPrimaryContainer);
+    symbol.setTint(activity.palette.primary);
     button.setCompoundDrawablesRelativeWithIntrinsicBounds(symbol, null, null, null);
     button.setCompoundDrawablePadding(activity.dp(10));
     button.setPaddingRelative(activity.dp(16), activity.dp(10), activity.dp(18), activity.dp(10));
-    button.setTextColor(activity.palette.onPrimaryContainer);
-    button.setBackground(clickable(activity, surface(activity, activity.palette.primaryContainer, 16)));
+    button.setTextColor(activity.palette.onSurface);
+    button.setBackground(clickable(activity, card(activity)));
     button.setElevation(activity.dp(4));
-    LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(-2, activity.dp(52));
+    LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(-2, -2);
+    button.setMinHeight(activity.dp(52));
     layout.topMargin = activity.dp(10);
     actions.addView(button, layout);
   }
@@ -93,14 +97,14 @@ final class HomeActions extends FrameLayout {
     drawProgress(progress);
     scrim.setVisibility(VISIBLE);
     actions.setVisibility(VISIBLE);
-    styleAdd();
+    add.setContentDescription("关闭添加菜单");
     animateTo(1f);
   }
 
   boolean close() {
     if (!expanded) return false;
     expanded = false;
-    styleAdd();
+    add.setContentDescription("添加");
     animateTo(0f);
     return true;
   }
@@ -112,8 +116,8 @@ final class HomeActions extends FrameLayout {
       return;
     }
     transition = ValueAnimator.ofFloat(progress, target);
-    transition.setDuration(Math.max(80, Math.round((expanded ? 300 : 220) * Math.abs(target - progress))));
-    transition.setInterpolator(new PathInterpolator(.2f, 0f, 0f, 1f));
+    transition.setDuration(Math.max(80, Math.round((expanded ? UiMotion.ENTER : UiMotion.EXIT) * Math.abs(target - progress))));
+    transition.setInterpolator(UiMotion.EASE_OUT);
     transition.addUpdateListener(animator -> drawProgress((float) animator.getAnimatedValue()));
     transition.start();
   }
@@ -121,6 +125,8 @@ final class HomeActions extends FrameLayout {
   private void drawProgress(float value) {
     progress = value;
     scrim.setAlpha(value);
+    list.setAlpha(1f - .70f * value);
+    add.setRotation(value * 45f);
     for (int i = 0; i < actions.getChildCount(); i++) {
       View action = actions.getChildAt(i);
       float delay = (actions.getChildCount() - i - 1) * .12f;
@@ -140,13 +146,5 @@ final class HomeActions extends FrameLayout {
   protected void onDetachedFromWindow() {
     if (transition != null) transition.cancel();
     super.onDetachedFromWindow();
-  }
-
-  private void styleAdd() {
-    add.setContentDescription(expanded ? "关闭添加菜单" : "添加");
-    add.setImageResource(expanded ? R.drawable.ic_close : R.drawable.ic_add);
-    add.setImageTintList(ColorStateList.valueOf(expanded ? activity.palette.onPrimary : activity.palette.onPrimaryContainer));
-    add.setBackground(clickable(activity, surface(activity,
-        expanded ? activity.palette.primary : activity.palette.primaryContainer, 16)));
   }
 }

@@ -21,12 +21,17 @@ final class QuestionTools {
 
   void search() {
     LinearLayout content = activity.settingsContent();
-    EditText input = new EditText(activity);
+    EditText input = MaterialComponents.field(activity, "输入题干关键词或题号");
     input.setSingleLine(true);
-    input.setHint("输入题干关键词或题号");
+    input.setCompoundDrawablesRelativeWithIntrinsicBounds(
+        MaterialComponents.symbol(activity, R.drawable.ic_search, activity.palette.onSurfaceVariant),
+        null, null, null);
+    input.setCompoundDrawablePadding(activity.dp(8));
     content.addView(input);
     ListView list = new ListView(activity);
     int maxHeight = activity.getResources().getConfiguration().screenHeightDp / 2;
+    list.setDivider(new android.graphics.drawable.ColorDrawable(activity.palette.hairline));
+    list.setDividerHeight(activity.dp(1));
     content.addView(list, new LinearLayout.LayoutParams(-1, activity.dp(maxHeight)));
     List<Integer> results = new ArrayList<>();
     List<String> titles = new ArrayList<>();

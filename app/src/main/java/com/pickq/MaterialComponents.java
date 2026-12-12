@@ -11,6 +11,7 @@ import android.os.Build;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -19,31 +20,78 @@ import android.widget.TextView;
 final class MaterialComponents {
   private MaterialComponents() {}
 
-  static ImageButton iconButton(MainActivity activity, int icon, String description, Runnable action) {
-    ImageButton button = new ImageButton(activity);
-    button.setImageResource(icon);
-    button.setImageTintList(ColorStateList.valueOf(activity.palette.onSurface));
-    button.setScaleType(ImageView.ScaleType.CENTER);
-    button.setPadding(0, 0, 0, 0);
-    button.setBackground(new InsetDrawable(
-        clickable(activity, surface(activity, activity.palette.surface, 20)), activity.dp(4)));
-    button.setContentDescription(description);
-    button.setLayoutParams(new LinearLayout.LayoutParams(activity.dp(48), activity.dp(48)));
-    button.setStateListAnimator(null);
+  static TextView text(MainActivity activity, String value, int size, int color) {
+    TextView view = new TextView(activity);
+    view.setText(value);
+    view.setTextSize(size);
+    view.setTextColor(color);
+    view.setLineSpacing(activity.dp(1), 1.06f);
+    view.setIncludeFontPadding(false);
+    return view;
+  }
+
+  static Button button(MainActivity activity, String title, Runnable action) {
+    Button button = new Button(activity);
+    button.setText(title);
+    button.setAllCaps(false);
+    button.setTextSize(15);
+    button.setTextColor(activity.palette.onSurface);
+    button.setLetterSpacing(0);
+    emphasize(button, 550);
+    button.setMinWidth(activity.dp(48));
+    button.setMinimumWidth(activity.dp(48));
+    button.setMinHeight(activity.dp(48));
+    button.setMinimumHeight(activity.dp(48));
+    button.setPadding(activity.dp(16), activity.dp(10), activity.dp(16), activity.dp(10));
+    button.setBackground(clickable(activity,
+        outlined(activity, activity.palette.surfaceLowest, CONTROL_RADIUS, false)));
+    LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(-2, -2);
+    layout.setMarginStart(activity.dp(8));
+    button.setLayoutParams(layout);
     button.setOnClickListener(view -> action.run());
+    UiMotion.press(button);
     return button;
   }
 
-  static void section(MainActivity activity, String title, Button action) {
+  static void primary(MainActivity activity, Button button) {
+    int[][] states = {{-android.R.attr.state_enabled}, {}};
+    Colors colors = activity.palette;
+    button.setTextColor(new ColorStateList(states, new int[] {colors.onSurfaceVariant, colors.onPrimary}));
+    StateListDrawable shape = new StateListDrawable();
+    shape.addState(states[0], surface(activity, colors.surfaceHigh, CONTROL_RADIUS));
+    shape.addState(states[1], filled(activity, surface(activity, colors.primary, CONTROL_RADIUS)));
+    button.setBackground(shape);
+    emphasize(button, 650);
+  }
+
+  static Drawable symbol(MainActivity activity, int icon, int color) {
+    Drawable drawable = activity.getDrawable(icon).mutate();
+    drawable.setTint(color);
+    return drawable;
+  }
+
+  static ImageButton iconButton(MainActivity activity, int icon, String description, Runnable action) {
+    ImageButton button = new ImageButton(activity);
+    button.setImageDrawable(symbol(activity, icon, activity.palette.onSurface));
+    button.setScaleType(ImageView.ScaleType.CENTER);
+    button.setPadding(0, 0, 0, 0);
+    button.setBackground(new InsetDrawable(clickable(activity, card(activity)), activity.dp(4)));
+    button.setContentDescription(description);
+    button.setLayoutParams(new LinearLayout.LayoutParams(activity.dp(48), activity.dp(48)));
+    button.setOnClickListener(view -> action.run());
+    UiMotion.press(button);
+    return button;
+  }
+
+  static void section(MainActivity activity, String title, String detail) {
     LinearLayout header = new LinearLayout(activity);
     header.setGravity(Gravity.CENTER_VERTICAL);
-    header.setPaddingRelative(activity.dp(4), activity.dp(8), activity.dp(4), 0);
-    TextView label = activity.label(title, 16);
+    header.setPaddingRelative(activity.dp(4), activity.dp(20), activity.dp(4), activity.dp(10));
+    TextView label = text(activity, title, 17, activity.palette.onSurface);
     emphasize(label, 650);
-    label.setTextColor(activity.palette.onSurfaceVariant);
     markHeading(label);
     header.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
-    if (action != null) header.addView(action);
+    if (detail != null) header.addView(text(activity, detail, 13, activity.palette.onSurfaceVariant));
     activity.body.addView(header, new LinearLayout.LayoutParams(-1, -2));
   }
 
@@ -60,61 +108,99 @@ final class MaterialComponents {
     return shape;
   }
 
-  static void listItem(
-      MainActivity activity, String title, String subtitle, int icon, int background, int foreground,
-      boolean first, boolean last, Runnable action) {
-    LinearLayout row = new LinearLayout(activity);
-    row.setGravity(Gravity.CENTER_VERTICAL);
-    row.setMinimumHeight(activity.dp(subtitle == null ? 56 : 72));
-    row.setPaddingRelative(activity.dp(16), activity.dp(10), activity.dp(16), activity.dp(10));
-    row.setBackground(clickable(activity, groupedSurface(activity, background, 24, first, last)));
-
-    if (icon != 0) {
-      ImageView leading = decorativeIcon(activity, icon, activity.palette.onPrimaryContainer);
-      leading.setBackground(surface(activity, activity.palette.primaryContainer, 14));
-      LinearLayout.LayoutParams leadingLayout =
-          new LinearLayout.LayoutParams(activity.dp(40), activity.dp(40));
-      leadingLayout.setMarginEnd(activity.dp(12));
-      row.addView(leading, leadingLayout);
-    }
-
-    LinearLayout copy = new LinearLayout(activity);
-    copy.setOrientation(LinearLayout.VERTICAL);
-    TextView headline = activity.label(title, 16);
-    emphasize(headline, 600);
-    headline.setTextColor(foreground);
-    headline.setPadding(0, 0, 0, 0);
-    copy.addView(headline);
-    if (subtitle != null) {
-      TextView support = activity.label(subtitle, 14);
-      support.setTextColor(activity.palette.onSurfaceVariant);
-      support.setPadding(0, 0, 0, 0);
-      copy.addView(support);
-    }
-    row.addView(copy, new LinearLayout.LayoutParams(0, -2, 1));
-
-    ImageView trailing = decorativeIcon(activity, R.drawable.ic_chevron_end, activity.palette.onSurfaceVariant);
-    LinearLayout.LayoutParams trailingLayout =
-        new LinearLayout.LayoutParams(activity.dp(24), activity.dp(24));
-    trailingLayout.setMarginStart(activity.dp(12));
-    row.addView(trailing, trailingLayout);
-    row.setContentDescription(subtitle == null ? title : title + "，" + subtitle);
-    copy.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-    row.setOnClickListener(view -> action.run());
-    row.setFocusable(true);
-    LinearLayout.LayoutParams placement = new LinearLayout.LayoutParams(-1, -2);
-    placement.topMargin = activity.dp(first ? 6 : 2);
-    placement.bottomMargin = activity.dp(last ? 6 : 0);
-    activity.body.addView(row, placement);
-  }
-
-  private static ImageView decorativeIcon(MainActivity activity, int icon, int color) {
+  static ImageView decorativeIcon(MainActivity activity, int icon, int color) {
     ImageView view = new ImageView(activity);
-    view.setImageResource(icon);
+    view.setImageDrawable(symbol(activity, icon, color));
     view.setScaleType(ImageView.ScaleType.CENTER);
-    view.setImageTintList(ColorStateList.valueOf(color));
     view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
     return view;
+  }
+
+  static ImageView iconTile(MainActivity activity, int icon, int accent) {
+    ImageView leading = decorativeIcon(activity, icon, accent);
+    int tint = mix(activity.palette.surfaceLowest, accent, activity.darkMode ? .18f : .10f);
+    leading.setBackground(surface(activity, tint, 13));
+    return leading;
+  }
+
+  static LinearLayout.LayoutParams rowLayout(MainActivity activity, int gap) {
+    LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+    params.topMargin = activity.dp(gap);
+    return params;
+  }
+
+  static void action(View view, String description, Runnable action) {
+    view.setContentDescription(description);
+    view.setOnClickListener(v -> action.run());
+    view.setFocusable(true);
+    UiMotion.press(view);
+  }
+
+  static LinearLayout empty(MainActivity activity, int icon, String title, String help) {
+    LinearLayout box = new LinearLayout(activity);
+    box.setOrientation(LinearLayout.VERTICAL);
+    box.setGravity(Gravity.CENTER);
+    box.setPadding(activity.dp(20), activity.dp(38), activity.dp(20), activity.dp(38));
+    box.setBackground(card(activity));
+    ImageView image = iconTile(activity, icon, activity.palette.primary);
+    box.addView(image, new LinearLayout.LayoutParams(activity.dp(52), activity.dp(52)));
+    TextView heading = text(activity, title, 18, activity.palette.onSurface);
+    emphasize(heading, 650);
+    heading.setGravity(Gravity.CENTER);
+    heading.setPadding(0, activity.dp(14), 0, activity.dp(6));
+    box.addView(heading);
+    TextView info = text(activity, help, 14, activity.palette.onSurfaceVariant);
+    info.setGravity(Gravity.CENTER);
+    box.addView(info);
+    activity.body.addView(box, rowLayout(activity, 6));
+    return box;
+  }
+
+  static void caption(MainActivity activity, LinearLayout parent, String value) {
+    TextView title = text(activity, value, 14, activity.palette.primary);
+    emphasize(title, 650);
+    markHeading(title);
+    title.setPaddingRelative(activity.dp(4), activity.dp(10), 0, activity.dp(8));
+    parent.addView(title);
+  }
+
+  static EditText field(MainActivity activity, String hint) {
+    EditText input = new EditText(activity);
+    input.setTextSize(16);
+    input.setTextColor(activity.palette.onSurface);
+    input.setHintTextColor(activity.palette.onSurfaceVariant);
+    input.setHint(hint);
+    input.setMinimumHeight(activity.dp(50));
+    input.setPaddingRelative(activity.dp(14), activity.dp(10), activity.dp(14), activity.dp(10));
+    input.setBackground(outlinedField(activity));
+    return input;
+  }
+
+  static EditText labeledField(MainActivity activity, LinearLayout parent, String caption, String value) {
+    TextView title = text(activity, caption, 14, activity.palette.onSurfaceVariant);
+    title.setPadding(activity.dp(2), activity.dp(12), 0, activity.dp(6));
+    parent.addView(title);
+    EditText field = field(activity, caption);
+    field.setId(View.generateViewId());
+    field.setText(value);
+    title.setLabelFor(field.getId());
+    parent.addView(field, new LinearLayout.LayoutParams(-1, -2));
+    return field;
+  }
+
+  static void styleSwitch(MainActivity activity, android.widget.Switch toggle) {
+    Colors colors = activity.palette;
+    GradientDrawable thumb = surface(activity, 0xffffffff, 12);
+    thumb.setSize(activity.dp(20), activity.dp(20));
+    toggle.setThumbDrawable(new InsetDrawable(thumb, activity.dp(3)));
+    toggle.setSwitchMinWidth(activity.dp(46));
+    toggle.setSwitchPadding(activity.dp(8));
+    toggle.setSplitTrack(false);
+    StateListDrawable track = new StateListDrawable();
+    track.addState(new int[] {android.R.attr.state_checked},
+        surface(activity, colors.primary, 16));
+    track.addState(new int[0], surface(activity, colors.outline, 16));
+    toggle.setTrackDrawable(track);
   }
 
   static Drawable outlinedField(MainActivity activity) {

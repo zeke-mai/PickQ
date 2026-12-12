@@ -2,7 +2,9 @@ package com.pickq;
 
 import static com.pickq.ExpressiveTheme.*;
 
+import android.animation.ValueAnimator;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Paint;
 import android.view.Gravity;
 import android.widget.FrameLayout;
@@ -13,37 +15,75 @@ final class AccuracyRing extends FrameLayout {
   private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
   private final float fraction;
   private final float stroke;
-  private final Colors palette;
+  private final int trackColor, progressColor;
+  private ValueAnimator animator;
+  private float displayed;
+
+  static AccuracyRing completion(MainActivity activity, int done, int total) {
+    return new AccuracyRing(activity, done, total, false, true);
+  }
 
   AccuracyRing(MainActivity activity, int right, int done, boolean large) {
+    this(activity, right, done, large, false);
+  }
+
+  private AccuracyRing(MainActivity activity, int value, int total, boolean large, boolean completion) {
     super(activity);
-    palette = activity.palette;
+    Colors palette = activity.palette;
     setWillNotDraw(false);
-    fraction = done == 0 ? 0f : (float) right / done;
-    stroke = activity.dp(large ? 9 : 4);
-    String percent = done == 0 ? "—" : String.format(Locale.CHINA, "%.1f%%", 100.0 * right / done);
-    setContentDescription(done == 0 ? "正确率，暂无判分结果" : "正确率 " + percent);
+    fraction = total == 0 ? 0f : (float) value / total;
+    displayed = fraction;
+    stroke = activity.dp(large ? 9 : completion ? 7 : 4);
+    trackColor = completion ? 0x46ffffff : palette.surfaceHigh;
+    progressColor = completion ? Color.WHITE : palette.primary;
+    String percent = total == 0 ? "—"
+        : completion ? (value == total ? 100 : Math.min(99, Math.round(100f * fraction))) + "%"
+        : String.format(Locale.CHINA, "%.1f%%", 100.0 * value / total);
+    String label = completion ? "完成度" : "正确率";
+    setContentDescription(label + " " + (total == 0 ? "暂无数据" : percent));
     setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
 
-    TextView value = new TextView(activity);
-    value.setText(percent);
-    value.setTextColor(palette.onSurface);
-    value.setTextSize(large ? 26 : 13);
-    emphasize(value, 700);
-    value.setGravity(Gravity.CENTER);
-    value.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-    if (large) value.setTranslationY(-activity.dp(8));
-    addView(value, new LayoutParams(-1, -1));
-    if (large) {
+    TextView number = new TextView(activity);
+    number.setText(percent);
+    number.setTextColor(completion ? Color.WHITE : palette.onSurface);
+    int size = large ? 26 : completion ? 20 : 13;
+    number.setAutoSizeTextTypeUniformWithConfiguration(9, size, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+    number.setMaxLines(1);
+    number.setPadding((int) stroke * 2, 0, (int) stroke * 2, 0);
+    emphasize(number, 700);
+    number.setGravity(Gravity.CENTER);
+    number.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+    if (large || completion) number.setTranslationY(-activity.dp(8));
+    addView(number, new LayoutParams(-1, -1));
+    if (large || completion) {
       TextView caption = new TextView(activity);
-      caption.setText("正确率");
-      caption.setTextColor(palette.onSurfaceVariant);
-      caption.setTextSize(13);
+      caption.setText(label);
+      caption.setTextColor(completion ? 0xefffffff : palette.onSurfaceVariant);
+      caption.setTextSize(large ? 13 : 11);
       caption.setGravity(Gravity.CENTER);
-      caption.setTranslationY(activity.dp(18));
+      caption.setTranslationY(activity.dp(large ? 18 : 13));
       caption.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
       addView(caption, new LayoutParams(-1, -1));
     }
+  }
+
+  @Override protected void onAttachedToWindow() {
+    super.onAttachedToWindow();
+    if (fraction <= 0 || !ValueAnimator.areAnimatorsEnabled()) return;
+    animator = ValueAnimator.ofFloat(0, fraction);
+    animator.setDuration(520);
+    animator.setInterpolator(UiMotion.EASE_OUT);
+    animator.addUpdateListener(frame -> {
+      displayed = (float) frame.getAnimatedValue();
+      invalidate();
+    });
+    animator.start();
+  }
+
+  @Override protected void onDetachedFromWindow() {
+    if (animator != null) animator.cancel();
+    displayed = fraction;
+    super.onDetachedFromWindow();
   }
 
   @Override protected void onDraw(Canvas canvas) {
@@ -51,17 +91,14 @@ final class AccuracyRing extends FrameLayout {
     float x = getWidth() / 2f, y = getHeight() / 2f;
     float radius = Math.min(x, y) - stroke;
     if (radius <= 0) return;
-    paint.setStyle(Paint.Style.FILL);
-    paint.setColor(palette.surfaceLow);
-    canvas.drawCircle(x, y, radius, paint);
     paint.setStyle(Paint.Style.STROKE);
     paint.setStrokeWidth(stroke);
     paint.setStrokeCap(Paint.Cap.ROUND);
-    paint.setColor(palette.surfaceHigh);
+    paint.setColor(trackColor);
     canvas.drawCircle(x, y, radius, paint);
-    if (fraction > 0) {
-      paint.setColor(palette.primary);
-      canvas.drawArc(x - radius, y - radius, x + radius, y + radius, -90, 360 * fraction, false, paint);
+    if (displayed > 0) {
+      paint.setColor(progressColor);
+      canvas.drawArc(x - radius, y - radius, x + radius, y + radius, -90, 360 * displayed, false, paint);
     }
   }
 }

@@ -75,7 +75,7 @@ final class DuplicateQuestions {
       row.setGravity(Gravity.CENTER_VERTICAL);
       CheckBox check = new CheckBox(activity);
       check.setMinHeight(activity.dp(48));
-      check.setText("第 " + (index + 1) + " 题 · 答案 " + answer(question));
+      check.setText(activity.getString(R.string.duplicate_choice, index + 1, answer(question)));
       check.setMaxLines(2);
       check.setEllipsize(android.text.TextUtils.TruncateAt.END);
       check.setOnCheckedChangeListener((button, checked) -> {

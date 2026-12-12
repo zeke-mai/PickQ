@@ -36,7 +36,7 @@ final class ExamHistory {
     activity.addBack("返回题库", activity::bankPage);
     JSONArray history = activity.bank.optJSONArray(KEY);
     if (history == null || history.length() == 0) {
-      activity.body.addView(activity.label("暂无考试记录", 15));
+      MaterialComponents.empty(activity, R.drawable.ic_history, "暂无考试记录", "完成模拟考试后，可以在这里查看成绩。");
       return;
     }
     DateFormat format = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT);
@@ -45,14 +45,17 @@ final class ExamHistory {
       LinearLayout card = new LinearLayout(activity);
       card.setOrientation(LinearLayout.VERTICAL);
       card.setPadding(activity.dp(4), activity.dp(4), activity.dp(4), activity.dp(4));
-      card.setBackground(activity.bg(activity.palette.surfaceLowest));
+      card.setBackground(card(activity));
       TextView score = activity.label(record.optString("score") + " / " + record.optString("total") + " 分", 22);
       score.setTextColor(activity.palette.primary);
       score.setPadding(activity.dp(12), activity.dp(8), activity.dp(12), 0);
       card.addView(score);
-      card.addView(activity.label(format.format(new Date(record.optLong("time"))) + "\n已答 "
+      TextView detail = activity.label(format.format(new Date(record.optLong("time"))) + "\n已答 "
           + record.optInt("answered") + "/" + record.optInt("count")
-          + " 题 · 答对 " + record.optInt("right") + " 题", 14));
+          + " 题 · 答对 " + record.optInt("right") + " 题", 14);
+      detail.setTextColor(activity.palette.onSurfaceVariant);
+      detail.setLineSpacing(activity.dp(4), 1.1f);
+      card.addView(detail);
       activity.body.addView(card, PracticeAnswerViews.cardLayout(activity));
     }
   }

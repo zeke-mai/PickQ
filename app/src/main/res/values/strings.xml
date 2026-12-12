@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">PickQ 刷题</string>
+    <string name="duplicate_choice">第 %1$d 题 · 答案 %2$s</string>
+    <string name="import_selected">确认导入 %1$d 题</string>
+    <string name="question_index">%1$d/%2$d</string>
+    <string name="practice_progress">已做 %1$d/%2$d</string>
+    <string name="result_count">%1$d</string>
+</resources>

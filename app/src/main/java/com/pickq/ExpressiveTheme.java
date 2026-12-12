@@ -7,20 +7,17 @@ import android.graphics.drawable.RippleDrawable;
 import android.widget.TextView;
 
 final class ExpressiveTheme {
-  static final int PRIMARY = 0xff5543b3;
+  static final int PRIMARY = 0xff604ada;
   static final int ON_PRIMARY = 0xffffffff;
-  static final int PRIMARY_CONTAINER = 0xffe9dfff;
-  static final int ON_PRIMARY_CONTAINER = 0xff28135e;
-  static final int SECONDARY_CONTAINER = 0xffe8e3f3;
-  static final int ON_SECONDARY_CONTAINER = 0xff352d48;
-  static final int SURFACE = 0xfffcf8ff;
+  static final int PRIMARY_CONTAINER = 0xffedeaff;
+  static final int ON_PRIMARY_CONTAINER = 0xff36268d;
+  static final int SURFACE = 0xfff6f7fb;
   static final int SURFACE_LOWEST = 0xffffffff;
-  static final int SURFACE_LOW = 0xfff6f0fa;
-  static final int SURFACE_CONTAINER = 0xfff0eaf5;
-  static final int SURFACE_HIGH = 0xffebe4f1;
-  static final int ON_SURFACE = 0xff201b28;
-  static final int ON_SURFACE_VARIANT = 0xff514a5d;
-  static final int OUTLINE_VARIANT = 0xffd7cde2;
+  static final int SURFACE_CONTAINER = 0xffebedf5;
+  static final int ON_SURFACE = 0xff1c2035;
+  static final int ON_SURFACE_VARIANT = 0xff626880;
+  static final int CARD_RADIUS = 20;
+  static final int CONTROL_RADIUS = 14;
 
   enum Palette {
     LAVENDER("薰衣草紫", PRIMARY, ON_PRIMARY_CONTAINER, 0xffcbbdff, R.style.PickQPaletteLavender, R.style.PickQDarkLavender),
@@ -47,31 +44,36 @@ final class ExpressiveTheme {
   }
 
   static final class Colors {
-    final int primary, primaryContainer, onPrimaryContainer, secondaryContainer;
+    final int primary, primaryContainer, onPrimaryContainer, bannerStart, bannerEnd;
     final int surface, surfaceLow, surfaceContainer, surfaceHigh, outline, outlineVariant, ripple;
     final int onPrimary, onSurface, onSurfaceVariant, surfaceLowest;
+    final int folder, ocean, mint, coral, hairline;
     final int correct, incorrect, wrongChoice, warning, difference;
     final int correctContainer, errorContainer, warningContainer, destructiveContainer, badgeInk;
 
     Colors(Palette choice, boolean dark) {
-      boolean original = choice == Palette.LAVENDER;
       primary = dark ? choice.darkPrimary : choice.source;
-      primaryContainer = dark ? mix(0xff211d28, primary, .20f)
-          : original ? PRIMARY_CONTAINER : tint(primary, .16f);
-      onPrimaryContainer = dark ? mix(0xffffffff, primary, .40f) : choice.containerInk;
-      secondaryContainer = dark ? mix(0xff211d28, primary, .12f)
-          : original ? SECONDARY_CONTAINER : tint(primary, .10f);
-      surface = dark ? 0xff151318 : original ? SURFACE : tint(primary, .025f);
-      surfaceLowest = dark ? 0xff1c1921 : SURFACE_LOWEST;
-      surfaceLow = dark ? 0xff242029 : original ? SURFACE_LOW : tint(primary, .055f);
-      surfaceContainer = dark ? 0xff2c2732 : original ? SURFACE_CONTAINER : tint(primary, .075f);
-      surfaceHigh = dark ? 0xff37313d : original ? SURFACE_HIGH : tint(primary, .10f);
-      outline = dark ? 0xff93899c : tint(primary, .76f);
-      outlineVariant = dark ? 0xff504858 : original ? OUTLINE_VARIANT : tint(primary, .23f);
-      ripple = (primary & 0x00ffffff) | 0x24000000;
       onPrimary = dark ? choice.containerInk : ON_PRIMARY;
-      onSurface = dark ? 0xffeee7f0 : ON_SURFACE;
-      onSurfaceVariant = dark ? 0xffcfc3d4 : ON_SURFACE_VARIANT;
+      surface = dark ? 0xff151318 : SURFACE;
+      surfaceLowest = dark ? 0xff211f29 : SURFACE_LOWEST;
+      surfaceLow = dark ? 0xff2b2935 : 0xfff4f5fa;
+      surfaceContainer = dark ? 0xff34323f : SURFACE_CONTAINER;
+      surfaceHigh = dark ? 0xff41404d : 0xffe3e6f1;
+      onSurface = dark ? 0xfff2f0fc : ON_SURFACE;
+      onSurfaceVariant = dark ? 0xffbdbbd0 : ON_SURFACE_VARIANT;
+      outline = dark ? 0xff666479 : 0xffc6cbdc;
+      outlineVariant = dark ? 0xff454351 : 0xffe0e3ef;
+      hairline = dark ? 0xff363441 : 0xffebedf6;
+      primaryContainer = !dark && choice == Palette.LAVENDER
+          ? PRIMARY_CONTAINER : mix(surfaceLowest, primary, dark ? .17f : .10f);
+      onPrimaryContainer = dark ? mix(0xffffffff, primary, .40f) : choice.containerInk;
+      bannerStart = dark ? mix(surfaceLowest, choice.source, .62f) : choice.source;
+      bannerEnd = dark ? mix(bannerStart, primary, .26f) : mix(choice.source, choice.darkPrimary, .42f);
+      ripple = (primary & 0x00ffffff) | 0x28000000;
+      folder = dark ? 0xffffc86f : 0xffd88612;
+      ocean = dark ? 0xff91caff : 0xff3778d7;
+      mint = dark ? 0xff67d8c7 : 0xff098779;
+      coral = dark ? 0xffffa6a7 : 0xffdb5364;
       correct = dark ? 0xff8adcab : 0xff14683c;
       incorrect = dark ? 0xffffa8b2 : 0xffa61d2d;
       wrongChoice = dark ? incorrect : 0xffc62828;
@@ -85,11 +87,7 @@ final class ExpressiveTheme {
     }
   }
 
-  private static int tint(int rgb, float amount) {
-    return mix(0xffffffff, rgb, amount);
-  }
-
-  private static int mix(int base, int color, float amount) {
+  static int mix(int base, int color, float amount) {
     int red = channel(base >> 16, color >> 16, amount);
     int green = channel(base >> 8, color >> 8, amount);
     int blue = channel(base, color, amount);
@@ -112,12 +110,30 @@ final class ExpressiveTheme {
 
   static GradientDrawable outlined(MainActivity activity, int color, int radius, boolean selected) {
     GradientDrawable shape = surface(activity, color, radius);
-    shape.setStroke(activity.dp(selected ? 2 : 1), selected ? activity.palette.primary : activity.palette.outline);
+    shape.setStroke(activity.dp(selected ? 2 : 1), selected ? activity.palette.primary : activity.palette.outlineVariant);
+    return shape;
+  }
+
+  static GradientDrawable card(MainActivity activity) {
+    GradientDrawable shape = surface(activity, activity.palette.surfaceLowest, CARD_RADIUS);
+    shape.setStroke(Math.max(1, activity.dp(1)), activity.palette.hairline);
+    return shape;
+  }
+
+  static GradientDrawable banner(MainActivity activity) {
+    GradientDrawable shape = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+        new int[] {activity.palette.bannerStart, activity.palette.bannerEnd});
+    shape.setCornerRadius(activity.dp(24));
     return shape;
   }
 
   static RippleDrawable clickable(MainActivity activity, GradientDrawable shape) {
     return new RippleDrawable(ColorStateList.valueOf(activity.palette.ripple), shape, null);
+  }
+
+  static RippleDrawable filled(MainActivity activity, GradientDrawable shape) {
+    int ripple = (activity.palette.onPrimary & 0x00ffffff) | 0x40000000;
+    return new RippleDrawable(ColorStateList.valueOf(ripple), shape, null);
   }
 
   static void emphasize(TextView text, int weight) {

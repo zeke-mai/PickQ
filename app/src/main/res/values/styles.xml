@@ -1,23 +1,42 @@
 <resources>
     <style name="PickQBaseTheme" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans-serif</item>
-        <item name="android:colorAccent">#5543B3</item>
-        <item name="android:colorControlHighlight">#245543B3</item>
-        <item name="android:windowBackground">#FCF8FF</item>
-        <item name="android:statusBarColor">#FCF8FF</item>
-        <item name="android:navigationBarColor">#201B28</item>
+        <item name="android:colorAccent">#604ADA</item>
+        <item name="android:colorControlHighlight">#24604ADA</item>
+        <item name="android:windowBackground">#F6F7FB</item>
+        <item name="android:statusBarColor">#F6F7FB</item>
+        <item name="android:navigationBarColor">#1C2035</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowActionModeOverlay">true</item>
         <item name="android:alertDialogTheme">@style/PickQDialog</item>
     </style>
     <style name="AppTheme" parent="@style/PickQBaseTheme" />
 
+    <style name="PickQDialogButton" parent="android:style/Widget.Material.Button.Borderless.Colored">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:minWidth">64dp</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:stateListAnimator">@animator/press</item>
+    </style>
+    <style name="PickQPositiveButton" parent="@style/PickQDialogButton">
+        <item name="android:background">@drawable/dialog_action</item>
+        <item name="android:paddingStart">20dp</item>
+        <item name="android:paddingEnd">20dp</item>
+        <item name="android:textColor">#FFFFFF</item>
+    </style>
     <style name="PickQDialog" parent="android:style/Theme.Material.Light.Dialog.Alert">
-        <item name="android:colorAccent">#5543B3</item>
-        <item name="android:colorControlHighlight">#245543B3</item>
-        <item name="android:textColorPrimary">#201B28</item>
-        <item name="android:textColorSecondary">#514A5D</item>
+        <item name="android:colorAccent">#604ADA</item>
+        <item name="android:colorControlHighlight">#24604ADA</item>
+        <item name="android:textColorPrimary">#1C2035</item>
+        <item name="android:textColorSecondary">#626880</item>
         <item name="android:windowBackground">@drawable/dialog_surface</item>
+        <item name="android:buttonBarPositiveButtonStyle">@style/PickQPositiveButton</item>
+        <item name="android:buttonBarNegativeButtonStyle">@style/PickQDialogButton</item>
+        <item name="android:buttonBarNeutralButtonStyle">@style/PickQDialogButton</item>
     </style>
     <style name="PickQDialogBlue" parent="@style/PickQDialog">
         <item name="android:colorAccent">#255B9F</item>
@@ -32,8 +51,8 @@
         <item name="android:colorControlHighlight">#24984567</item>
     </style>
     <style name="PickQPaletteLavender">
-        <item name="android:colorAccent">#5543B3</item>
-        <item name="android:colorControlHighlight">#245543B3</item>
+        <item name="android:colorAccent">#604ADA</item>
+        <item name="android:colorControlHighlight">#24604ADA</item>
         <item name="android:alertDialogTheme">@style/PickQDialog</item>
     </style>
     <style name="PickQPaletteBlue">

@@ -1,0 +1,20 @@
+<inset xmlns:android="http://schemas.android.com/apk/res/android" android:inset="4dp">
+    <selector>
+        <item android:state_enabled="false">
+            <shape>
+                <solid android:color="#90788091" />
+                <corners android:radius="12dp" />
+            </shape>
+        </item>
+        <item>
+            <ripple android:color="#38FFFFFF">
+                <item>
+                    <shape>
+                        <solid android:color="?android:attr/colorAccent" />
+                        <corners android:radius="12dp" />
+                    </shape>
+                </item>
+            </ripple>
+        </item>
+    </selector>
+</inset>

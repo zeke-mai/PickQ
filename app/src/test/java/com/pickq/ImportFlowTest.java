@@ -8,6 +8,7 @@ import android.content.*;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Looper;
+import android.view.View;
 import android.widget.EditText;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -109,6 +110,29 @@ public class ImportFlowTest {
         new JSONArray().put(question), Arrays.asList(first, second));
     assertEquals(1, matches.issues.size());
     assertTrue(matches.changes.isEmpty());
+  }
+
+  @Test
+  public void importPreviewReflowsWithFiltersAndListIntact() {
+    activity.showImportPreview(report(), "试题");
+    activity.onlyImportIssues.setChecked(true);
+    activity.importName.setText("修改后的题库");
+    for (int[] size : new int[][] {{320, 520}, {640, 320}, {360, 640}}) {
+      int width = activity.dp(size[0]), height = activity.dp(size[1]);
+      activity.root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+          View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+      activity.root.layout(0, 0, width, height);
+      boolean landscape = size[0] > size[1];
+      assertEquals(landscape ? android.widget.LinearLayout.HORIZONTAL : android.widget.LinearLayout.VERTICAL,
+          activity.importPreview.getOrientation());
+      assertTrue(activity.importList.getHeight() >= activity.dp(88));
+      assertTrue(activity.importName.getWidth() > 0);
+      assertEquals("修改后的题库", activity.importName.getText().toString());
+      assertEquals(2, activity.importList.getCount());
+      assertTrue(activity.importConfirm.isEnabled());
+    }
+    activity.cancelImport();
+    assertNull(activity.importPreview);
   }
 
   @Test

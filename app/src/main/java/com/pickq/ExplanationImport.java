@@ -83,16 +83,18 @@ final class ExplanationImport {
         + "\n空白解析 " + matches.blank + " · 未匹配或冲突 " + matches.issues.size(), 15));
     CheckBox overwrite = new CheckBox(activity);
     overwrite.setText("覆盖已有解析");
-    if (matches.replacements > 0) content.addView(overwrite);
+    if (matches.replacements > 0) activity.settingsRow(content, overwrite,
+        activity.palette.onSurface, activity.palette.surfaceLow);
     if (!matches.changes.isEmpty()) {
-      content.addView(activity.label("解析预览（最多显示 8 条）", 15));
+      MaterialComponents.caption(activity, content, "解析预览（最多显示 8 条）");
       for (int i = 0; i < Math.min(8, matches.changes.size()); i++) {
         ExplanationMatches.Change change = matches.changes.get(i);
         TextView example = activity.label((change.replacesExisting() ? "可覆盖 · " : "新增 · ")
             + change.question.optString("title") + "\n" + change.text, 14);
         example.setMaxLines(4);
         example.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        content.addView(example);
+        example.setBackground(activity.bg(activity.palette.surfaceLow));
+        content.addView(example, MaterialComponents.rowLayout(activity, 6));
       }
     }
     for (int i = 0; i < Math.min(8, matches.issues.size()); i++)

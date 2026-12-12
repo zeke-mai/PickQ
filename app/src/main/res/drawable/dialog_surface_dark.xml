@@ -2,7 +2,7 @@
     android:insetLeft="18dp" android:insetRight="18dp"
     android:insetTop="12dp" android:insetBottom="12dp">
     <shape android:shape="rectangle">
-        <solid android:color="#242029" />
-        <corners android:radius="28dp" />
+        <solid android:color="#211F29" />
+        <corners android:radius="24dp" />
     </shape>
 </inset>

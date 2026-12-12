@@ -7,10 +7,16 @@
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowActionModeOverlay">true</item>
     </style>
+    <style name="PickQDarkPositiveButton" parent="@style/PickQPositiveButton">
+        <item name="android:textColor">#1C2035</item>
+    </style>
     <style name="PickQDarkDialog" parent="android:style/Theme.Material.Dialog.Alert">
-        <item name="android:textColorPrimary">#EEE7F0</item>
-        <item name="android:textColorSecondary">#CFC3D4</item>
+        <item name="android:textColorPrimary">#F2F0FC</item>
+        <item name="android:textColorSecondary">#BDBBD0</item>
         <item name="android:windowBackground">@drawable/dialog_surface_dark</item>
+        <item name="android:buttonBarPositiveButtonStyle">@style/PickQDarkPositiveButton</item>
+        <item name="android:buttonBarNegativeButtonStyle">@style/PickQDialogButton</item>
+        <item name="android:buttonBarNeutralButtonStyle">@style/PickQDialogButton</item>
     </style>
     <style name="PickQDarkDialogLavender" parent="@style/PickQDarkDialog">
         <item name="android:colorAccent">#CBBDFF</item>

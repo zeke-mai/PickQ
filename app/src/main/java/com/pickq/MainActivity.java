@@ -19,6 +19,7 @@ public class MainActivity extends Activity {
   JSONObject bank;
   ArrayList<JSONObject> questions = new ArrayList<>();
   Map<String, String> examAnswers = new HashMap<>();
+  final LibraryScreen library = new LibraryScreen(this);
   final ExamFlow examFlow = new ExamFlow(this);
   final BankExport bankExport = new BankExport(this);
   final CutQuestions cutQuestions = new CutQuestions(this);
@@ -50,6 +51,7 @@ public class MainActivity extends Activity {
   android.content.SharedPreferences prefs;
   String draft = "";
 
+  PracticeNavigation navigation;
   TextView progressLabel;
   LinearLayout resultBar;
   LinearLayout resultStats;
@@ -58,6 +60,7 @@ public class MainActivity extends Activity {
   Uri pendingImportUri;
   ProgressDialog importProgress;
   ImportReview.Report previewReport;
+  ImportPreview importPreview;
   EditText importName;
   CheckBox skipImportDuplicates, onlyImportIssues;
   Button importConfirm;
@@ -181,6 +184,7 @@ public class MainActivity extends Activity {
   protected void onDestroy() {
     importGeneration++;
     if (importProgress != null) importProgress.dismiss();
+    if (questionOverview != null) questionOverview.dismiss();
     screen = "closed";
     pageRevision++;
     practiceViewport = null;
@@ -199,50 +203,22 @@ public class MainActivity extends Activity {
   }
 
   TextView label(String s, int size) {
-    TextView t = new TextView(this);
-    t.setText(s);
-    t.setTextSize(size);
-    t.setLineSpacing(dp(2), 1.10f);
+    TextView t = MaterialComponents.text(this, s, size, palette.onSurface);
     if (size >= 18) emphasize(t, 650);
-    t.setTextColor(palette.onSurface);
     t.setPadding(dp(12), dp(12), dp(12), dp(12));
     return t;
   }
 
   GradientDrawable bg(int c) {
-    return surface(this, c, 20);
+    return surface(this, c, CARD_RADIUS);
   }
 
   Button button(String s, Runnable r) {
-    Button b = new Button(this);
-    b.setText(s);
-    b.setAllCaps(false);
-    b.setTextSize(15);
-    b.setTextColor(palette.onSurface);
-    emphasize(b, 550);
-    b.setStateListAnimator(null);
-    b.setMinWidth(dp(48));
-    b.setMinimumWidth(dp(48));
-    b.setMinHeight(dp(48));
-    b.setMinimumHeight(dp(48));
-    b.setPadding(dp(16), dp(10), dp(16), dp(10));
-    b.setBackground(clickable(this, outlined(this, palette.surface, 24, false)));
-    LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(-2, -2);
-    layout.setMarginStart(dp(6));
-    layout.setMarginEnd(dp(2));
-    b.setLayoutParams(layout);
-    b.setOnClickListener(v -> r.run());
-    return b;
+    return MaterialComponents.button(this, s, r);
   }
 
   void stylePrimary(Button button) {
-    int[][] states = {{-android.R.attr.state_enabled}, {}};
-    button.setTextColor(new android.content.res.ColorStateList(
-        states, new int[] {palette.onSurfaceVariant, palette.onPrimary}));
-    android.graphics.drawable.StateListDrawable shape = new android.graphics.drawable.StateListDrawable();
-    shape.addState(states[0], surface(this, palette.surfaceContainer, 24));
-    shape.addState(states[1], clickable(this, surface(this, palette.primary, 24)));
-    button.setBackground(shape);
+    MaterialComponents.primary(this, button);
   }
 
   void shell(String title) {
@@ -255,69 +231,37 @@ public class MainActivity extends Activity {
     dragging = false;
     resultBar = null;
     resultStats = null;
-    root = new LinearLayout(this);
-    root.setOrientation(LinearLayout.VERTICAL);
-    root.setPadding(dp(16), 0, dp(16), dp(8));
-    root.setBackgroundColor(palette.surface);
+    progressLabel = null;
+    navigation = null;
+    if (importPreview != null) {
+      importPreview = null;
+      importConfirm = null;
+      importName = null;
+      importList = null;
+      skipImportDuplicates = onlyImportIssues = null;
+    }
+    boolean entering = root != null;
+    root = new ScreenLayout(this, title);
     setContentView(root);
-    bar = new LinearLayout(this);
-    bar.setGravity(Gravity.CENTER_VERTICAL);
-    bar.setMinimumHeight(dp(64));
-    TextView t = label(title, 22);
-    if (!title.isEmpty()) MaterialComponents.markHeading(t);
-    t.setPaddingRelative(dp(8), dp(8), dp(8), dp(8));
-    t.setMaxLines(2);
-    t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-    bar.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
-    root.addView(bar);
-    ScrollView scroll = new SwipeScroll();
-    body = new LinearLayout(this);
-    body.setOrientation(LinearLayout.VERTICAL);
-    scroll.setFillViewport(true);
-    scroll.setVerticalScrollBarEnabled(false);
-    scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
-    scroll.addView(body);
-    root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+    if (entering) UiMotion.appear(root, dp(10));
   }
 
   void addBack(String description, Runnable navigate) {
     bar.addView(MaterialComponents.iconButton(this, R.drawable.ic_arrow_back, description, navigate), 0);
   }
 
-  private void addSettings(String description, Runnable action) {
-    ImageButton menu = MaterialComponents.iconButton(this, R.drawable.ic_more_vert, description, action);
+  void addSettings(String description, Runnable action) {
+    int icon = screen.equals("home") ? R.drawable.ic_settings : R.drawable.ic_more_vert;
+    ImageButton menu = MaterialComponents.iconButton(this, icon, description, action);
     menu.setId(R.id.page_settings);
     bar.addView(menu);
   }
 
   void home() {
-    screen = "home";
-    shell("我的题库");
-    addSettings("总设置", this::settings);
-    MaterialComponents.section(this, "文件夹", null);
-    List<String> folders = folderNames();
-    List<JSONObject> items = sortedBanks();
-    for (int i = 0; i < folders.size(); i++) {
-      String name = folders.get(i);
-      int countInFolder = 0;
-      for (JSONObject item : items) if (name.equals(item.optString("folder"))) countInFolder++;
-      MaterialComponents.listItem(this, name, countInFolder + " 个题库", R.drawable.ic_folder,
-          palette.surfaceContainer, palette.onSurface, i == 0, i == folders.size() - 1,
-          () -> folderPage(name));
-    }
-    MaterialComponents.section(this, "未分组题库", null);
-    List<JSONObject> ungrouped = new ArrayList<>();
-    for (JSONObject item : items) if (item.optString("folder").isEmpty()) ungrouped.add(item);
-    bankList(ungrouped);
-    if (banks.length() == 0) body.addView(label("暂无题库", 15));
-    cloudCard();
-    ScrollView list = (ScrollView) body.getParent();
-    root.removeView(list);
-    homeActions = new HomeActions(this, list, this::chooseQuestionFile, () -> createFolder(null));
-    root.addView(homeActions, new LinearLayout.LayoutParams(-1, 0, 1));
+    library.home();
   }
 
-  private void chooseQuestionFile() {
+  void chooseQuestionFile() {
     Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
     intent.setType("*/*");
     intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {
@@ -332,24 +276,6 @@ public class MainActivity extends Activity {
     for (int i = 0; i < banks.length(); i++) list.add(banks.optJSONObject(i));
     list.sort((a, b) -> Long.compare(b.optLong("visited"), a.optLong("visited")));
     return list;
-  }
-
-  private void bankList(List<JSONObject> items) {
-    for (int i = 0; i < items.size(); i++) {
-      JSONObject item = items.get(i);
-      MaterialComponents.listItem(this,
-          item.optString("name"),
-          item.optJSONArray("questions").length()
-              + " 题 · 导入于 "
-              + android.text.format.DateFormat.format("yyyy-MM-dd HH:mm", item.optLong("imported")),
-          R.drawable.ic_library, palette.surfaceLow, palette.onSurface, i == 0, i == items.size() - 1,
-          () -> {
-            bank = item;
-            put(bank, "visited", System.currentTimeMillis());
-            save();
-            bankPage();
-          });
-    }
   }
 
   List<String> folderNames() {
@@ -372,14 +298,10 @@ public class MainActivity extends Activity {
     addSettings("文件夹设置", () -> {
       LinearLayout box = settingsContent();
       AlertDialog dialog = settingsDialog("文件夹设置", box, "关闭", null);
-      settingsAction(box, dialog, "删除文件夹", true, () -> deleteFolder(name));
+      settingsAction(box, dialog, R.drawable.ic_trash, "删除文件夹", true, () -> deleteFolder(name));
       dialog.show();
     });
-    List<JSONObject> items = new ArrayList<>();
-    for (JSONObject item : sortedBanks())
-      if (name.equals(item.optString("folder"))) items.add(item);
-    bankList(items);
-    if (items.isEmpty()) body.addView(label("文件夹还是空的，可在题库设置中将题库移入。", 15));
+    library.folder(name);
   }
 
   void deleteFolder(String name) {
@@ -412,13 +334,14 @@ public class MainActivity extends Activity {
   }
 
   void createFolder(JSONObject toMove) {
-    EditText input = new EditText(this);
+    EditText input = MaterialComponents.field(this, "文件夹名字");
     input.setSingleLine();
-    input.setHint("文件夹名字");
+    LinearLayout box = settingsContent();
+    box.addView(input);
     AlertDialog dialog =
         new AlertDialog.Builder(this)
             .setTitle("新建文件夹")
-            .setView(input)
+            .setView(box)
             .setPositiveButton("创建", null)
             .setNegativeButton("取消", null)
             .create();
@@ -457,13 +380,13 @@ public class MainActivity extends Activity {
   void bankSettings() {
     LinearLayout box = settingsContent();
     AlertDialog dialog = settingsDialog("题库设置", box, "关闭", null);
-    settingsAction(box, dialog, "编辑题库名字", false, this::renameBank);
-    settingsAction(box, dialog, "移动至文件夹", false, this::moveBank);
-    settingsAction(box, dialog, "合并题库", false, this::chooseBankToMerge);
-    settingsAction(box, dialog, "导出题库", false, () -> bankExport.showOptions(bank));
-    settingsAction(box, dialog, "导入解析", false, () -> explanationImport.chooseFile(bank));
-    settingsAction(box, dialog, "检查重复题", false, duplicateQuestions::show);
-    settingsAction(box, dialog, "删除题库", true, this::deleteBank);
+    settingsAction(box, dialog, R.drawable.ic_edit, "编辑题库名字", false, this::renameBank);
+    settingsAction(box, dialog, R.drawable.ic_folder_open, "移动至文件夹", false, this::moveBank);
+    settingsAction(box, dialog, R.drawable.ic_library, "合并题库", false, this::chooseBankToMerge);
+    settingsAction(box, dialog, R.drawable.ic_upload, "导出题库", false, () -> bankExport.showOptions(bank));
+    settingsAction(box, dialog, R.drawable.ic_book, "导入解析", false, () -> explanationImport.chooseFile(bank));
+    settingsAction(box, dialog, R.drawable.ic_search, "检查重复题", false, duplicateQuestions::show);
+    settingsAction(box, dialog, R.drawable.ic_trash, "删除题库", true, this::deleteBank);
     dialog.show();
   }
 
@@ -494,9 +417,8 @@ public class MainActivity extends Activity {
     LinearLayout box = settingsContent();
     int count = first.optJSONArray("questions").length() + second.optJSONArray("questions").length();
     box.addView(label("创建包含 " + count + " 题的新题库，保留两个原题库。", 15));
-    EditText name = new EditText(this);
+    EditText name = MaterialComponents.field(this, "新题库名字");
     name.setSingleLine(true);
-    name.setHint("新题库名字");
     String suggested = first.optString("name") + " + " + second.optString("name");
     name.setText(suggested.length() <= 100 ? suggested : "合并题库");
     name.setSelectAllOnFocus(true);
@@ -590,14 +512,16 @@ public class MainActivity extends Activity {
   }
 
   void renameBank() {
-    EditText input = new EditText(this);
+    EditText input = MaterialComponents.field(this, "题库名字");
     input.setSingleLine();
     input.setText(bank.optString("name"));
     input.setSelectAllOnFocus(true);
+    LinearLayout box = settingsContent();
+    box.addView(input);
     AlertDialog dialog =
         new AlertDialog.Builder(this)
             .setTitle("编辑题库名字")
-            .setView(input)
+            .setView(box)
             .setPositiveButton("保存", null)
             .setNegativeButton("取消", null)
             .create();
@@ -628,7 +552,7 @@ public class MainActivity extends Activity {
     List<String> folders = folderNames();
     ArrayList<String> choices = new ArrayList<>();
     choices.add("未分组（主界面）");
-    for (String folder : folders) choices.add("▤  " + folder);
+    choices.addAll(folders);
     choices.add("＋ 新建文件夹并移入");
     String current = bank.optString("folder");
     int selected = current.isEmpty() ? 0 : folders.indexOf(current) + 1;
@@ -649,17 +573,6 @@ public class MainActivity extends Activity {
             })
         .setNegativeButton("取消", null)
         .show();
-  }
-
-  void cloudCard() {
-    MaterialComponents.listItem(this,
-        "云端题库", null, 0, palette.surfaceContainer, palette.onSurface, true, true,
-        () ->
-            new AlertDialog.Builder(this)
-                .setTitle("云端题库")
-                .setMessage("此功能为预留，当前版本尚未接入云端服务。")
-                .setPositiveButton("刷新（暂不可用）", (d, w) -> toast("云端题库尚未开放"))
-                .show());
   }
 
   protected void onActivityResult(int r, int c, Intent data) {
@@ -805,103 +718,9 @@ public class MainActivity extends Activity {
     screen = "import";
     shell("导入预览");
     addBack("取消导入", this::cancelImport);
-    root.removeViewAt(1);
-    LinearLayout content = new LinearLayout(this);
-    content.setOrientation(LinearLayout.VERTICAL);
-    root.addView(content, 1, new LinearLayout.LayoutParams(-1, 0, 1));
-    importName = new EditText(this);
-    importName.setSingleLine();
-    importName.setHint("题库名字");
-    importName.setText(name);
-    content.addView(importName);
-    content.addView(
-        label(
-            "共 "
-                + report.entries.size()
-                + " 道 · 格式错误 "
-                + report.errors
-                + " · 重复 "
-                + report.duplicates
-                + " · 提示 "
-                + report.warnings,
-            14));
-    TextView rules = label("点击题目可修改或排除；未修正的格式错误题不会导入。缺少标准答案的题将以人工判分方式导入。", 12);
-    rules.setTextColor(palette.onSurfaceVariant);
-    content.addView(rules);
-    skipImportDuplicates = new CheckBox(this);
-    skipImportDuplicates.setText("跳过当前文档内的完全重复题");
-    skipImportDuplicates.setChecked(true);
-    content.addView(skipImportDuplicates);
-    onlyImportIssues = new CheckBox(this);
-    onlyImportIssues.setText("只看错误、重复和需核对的题");
-    content.addView(onlyImportIssues);
-    importList = new ListView(this);
-    importList.setDividerHeight(dp(1));
-    content.addView(importList, new LinearLayout.LayoutParams(-1, 0, 1));
-    LinearLayout footer = new LinearLayout(this);
-    footer.setPadding(0, dp(8), 0, 0);
-    root.addView(footer);
-    footer.addView(button("取消", () -> cancelImport()));
-    importConfirm = button("确认导入", () -> confirmImport());
-    stylePrimary(importConfirm);
-    footer.addView(importConfirm, new LinearLayout.LayoutParams(0, -2, 1));
-    skipImportDuplicates.setOnCheckedChangeListener((v, checked) -> refreshImportPreview());
-    onlyImportIssues.setOnCheckedChangeListener((v, checked) -> refreshImportPreview());
-    refreshImportPreview();
-  }
-
-  void refreshImportPreview() {
-    if (previewReport == null) return;
-    List<ImportReview.Entry> visible = new ArrayList<>();
-    for (ImportReview.Entry entry : previewReport.entries)
-      if (!onlyImportIssues.isChecked()
-          || "0".equals(entry.row.get("__include"))
-          || !entry.valid()
-          || !entry.duplicate.isEmpty()
-          || !entry.warnings.isEmpty()) visible.add(entry);
-    importList.setAdapter(
-        new BaseAdapter() {
-          public int getCount() {
-            return visible.size();
-          }
-
-          public Object getItem(int i) {
-            return visible.get(i);
-          }
-
-          public long getItemId(int i) {
-            return i;
-          }
-
-          public View getView(int i, View recycled, ViewGroup parent) {
-            TextView view = recycled instanceof TextView ? (TextView) recycled : label("", 14);
-            ImportReview.Entry entry = visible.get(i);
-            view.setMaxLines(4);
-            view.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            String issue =
-                !entry.errors.isEmpty()
-                    ? entry.errors.get(0)
-                    : !entry.duplicate.isEmpty()
-                        ? entry.duplicate
-                        : !entry.warnings.isEmpty() ? entry.warnings.get(0) : entry.row.get("题型");
-            view.setText(
-                ("0".equals(entry.row.get("__include")) ? "已排除 · " : "") + entry.status()
-                    + " · "
-                    + entry.location()
-                    + "\n"
-                    + (entry.row.getOrDefault("题干", "").isEmpty() ? "（缺少题干）" : entry.row.get("题干"))
-                    + "\n"
-                    + issue);
-            view.setTextColor(
-                !entry.valid() ? palette.incorrect : !entry.duplicate.isEmpty() ? palette.warning : palette.onSurface);
-            return view;
-          }
-        });
-    importList.setOnItemClickListener(
-        (parent, view, index, id) -> showImportEntry(visible.get(index)));
-    int count = previewReport.selected(skipImportDuplicates.isChecked()).size();
-    importConfirm.setText("确认导入 " + count + " 题");
-    importConfirm.setEnabled(count > 0);
+    importPreview = new ImportPreview(this, report, name);
+    root.addView(importPreview, new LinearLayout.LayoutParams(-1, 0, 1));
+    root.addView(importPreview.footer, MaterialComponents.rowLayout(this, 10));
   }
 
   void showImportEntry(ImportReview.Entry entry) {
@@ -930,7 +749,7 @@ public class MainActivity extends Activity {
             "0".equals(entry.row.get("__include")) ? "恢复导入" : "排除此题",
             (d, w) -> {
               entry.row.put("__include", "0".equals(entry.row.get("__include")) ? "1" : "0");
-              refreshImportPreview();
+              importPreview.refresh();
             })
         .setView(scroll)
         .setPositiveButton("关闭", null)
@@ -938,15 +757,11 @@ public class MainActivity extends Activity {
   }
 
   void editImportEntry(ImportReview.Entry entry) {
-    LinearLayout fields = new LinearLayout(this);
-    fields.setOrientation(LinearLayout.VERTICAL);
+    LinearLayout fields = settingsContent();
     Map<String, EditText> inputs = new LinkedHashMap<>();
     for (String key : Arrays.asList("题型", "题干", "选项A", "选项B", "选项C", "选项D", "选项E", "选项F", "选项G", "选项H", "正确答案", "解析", "章节", "难度")) {
-      fields.addView(label(key, 14));
-      EditText input = new EditText(this);
+      EditText input = MaterialComponents.labeledField(this, fields, key, entry.row.getOrDefault(key, ""));
       input.setTag(key);
-      input.setText(entry.row.getOrDefault(key, ""));
-      fields.addView(input);
       inputs.put(key, input);
     }
     ScrollView scroll = new ScrollView(this);
@@ -1033,23 +848,7 @@ public class MainActivity extends Activity {
   }
 
   void bankPage() {
-    screen = "bank";
-    shell(bank.optString("name"));
-    addBack("返回主界面", this::home);
-    addSettings("题库设置", this::bankSettings);
-    MaterialComponents.section(this, "练习", null);
-    bankAction("顺序练习", true, false, () -> startPractice(false));
-    bankAction("随机练习", false, true, () -> startPractice(true));
-    MaterialComponents.section(this, "考试", null);
-    bankAction("模拟考试", true, false, examFlow::setup);
-    bankAction("考试记录", false, true, examFlow::showHistory);
-    MaterialComponents.section(this, "题目管理", null);
-    bankAction("错题集", true, false, this::wrongPage);
-    bankAction("斩题库", false, true, cutQuestions::show);
-  }
-
-  private void bankAction(String title, boolean first, boolean last, Runnable action) {
-    MaterialComponents.listItem(this, title, null, 0, palette.surfaceLow, palette.onSurface, first, last, action);
+    library.bank();
   }
 
   boolean randomPractice;
@@ -1193,28 +992,40 @@ public class MainActivity extends Activity {
       if (q.optInt("wrong") > 0) mistakes.add(q);
     }
     mistakes.sort(Comparator.comparingInt((JSONObject q) -> q.optInt("wrong")).reversed());
-    if (mistakes.stream().anyMatch(q -> !CutQuestions.contains(q)))
-      bar.addView(button("练习错题", () -> startMistakePractice(mistakes)));
-    if (mistakes.isEmpty()) body.addView(label("暂无错题", 15));
+    if (mistakes.stream().anyMatch(q -> !CutQuestions.contains(q))) {
+      Button practice = button("练习错题", () -> startMistakePractice(mistakes));
+      stylePrimary(practice);
+      bar.addView(practice);
+    }
+    if (mistakes.isEmpty()) MaterialComponents.empty(this, R.drawable.ic_mistakes,
+        "暂无错题", "练习和考试中答错的题目会收录在这里。");
     for (JSONObject q : mistakes) {
       LinearLayout row = new LinearLayout(this);
       row.setGravity(Gravity.CENTER_VERTICAL);
-      row.setMinimumHeight(dp(48));
-      row.setBackground(new android.graphics.drawable.RippleDrawable(
-          android.content.res.ColorStateList.valueOf(palette.ripple), bg(palette.surfaceLowest), null));
-      TextView title = label(q.optString("title"), 15);
+      row.setMinimumHeight(dp(64));
+      row.setPaddingRelative(dp(14), dp(10), dp(8), dp(10));
+      row.setBackground(clickable(this, card(this)));
+      LinearLayout copy = new LinearLayout(this);
+      copy.setOrientation(LinearLayout.VERTICAL);
+      TextView title = MaterialComponents.text(this, q.optString("title"), 16, palette.onSurface);
       title.setSingleLine(true);
       title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-      row.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-      TextView count = label("错 " + q.optInt("wrong") + " 次", 13);
-      count.setSingleLine(true);
-      count.setTextColor(palette.incorrect);
-      row.addView(count);
-      row.setFocusable(true);
-      row.setOnClickListener(v -> showMistake(q));
-      LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(-1, -2);
-      layout.bottomMargin = dp(6);
-      body.addView(row, layout);
+      copy.addView(title);
+      String subtitle = q.optString("type") + (CutQuestions.contains(q) ? "  ·  已斩" : "");
+      TextView type = MaterialComponents.text(this, subtitle, 13, palette.onSurfaceVariant);
+      type.setPadding(0, dp(4), 0, 0);
+      copy.addView(type);
+      row.addView(copy, new LinearLayout.LayoutParams(0, -2, 1));
+      TextView count = MaterialComponents.text(this, "错 " + q.optInt("wrong") + " 次", 13, palette.incorrect);
+      count.setPadding(dp(9), dp(5), dp(9), dp(5));
+      count.setBackground(surface(this, palette.destructiveContainer, 9));
+      LinearLayout.LayoutParams countLayout = new LinearLayout.LayoutParams(-2, -2);
+      countLayout.setMarginStart(dp(10));
+      row.addView(count, countLayout);
+      row.addView(MaterialComponents.decorativeIcon(this, R.drawable.ic_chevron_end, palette.onSurfaceVariant));
+      MaterialComponents.action(row, q.optString("title") + "，" + subtitle + "，" + count.getText(),
+          () -> showMistake(q));
+      body.addView(row, MaterialComponents.rowLayout(this, 8));
     }
   }
 
@@ -1242,6 +1053,7 @@ public class MainActivity extends Activity {
     TextView answer = label("参考答案：" + (reference.isEmpty() ? "未提供" : reference), 16);
     answer.setTextColor(palette.correct);
     box.addView(answer);
+    PracticeAnswerViews.addExplanation(this, box, q.optString("explanation"));
     settingsDialog(title, box, "关闭", null).show();
   }
 
@@ -1281,9 +1093,9 @@ public class MainActivity extends Activity {
     if (!reuse) {
       shell("");
       addBack(mistakePractice && !exam ? "返回错题集" : "返回题库", this::onBackPressed);
+      navigation = new PracticeNavigation(this);
       if (!exam) bar.addView(cutQuestions.toolbarAction(this::cutCurrentQuestion));
       addSettings("练习设置", this::practiceMenu);
-      root.removeViewAt(1);
       practiceExam = exam;
       practiceReview = review;
       practiceBank = bank;
@@ -1292,27 +1104,18 @@ public class MainActivity extends Activity {
             @Override
             protected void onSizeChanged(int w, int h, int oldw, int oldh) {
               super.onSizeChanged(w, h, oldw, oldh);
-              post(
-                  () -> {
-                    if (practiceViewport == this && !turning && !dragging) positionPages(0);
-                  });
+              if (practiceViewport == this && !turning && !dragging) positionPages(0);
             }
           };
       practiceViewport.setClipChildren(true);
-      root.addView(practiceViewport, 1, new LinearLayout.LayoutParams(-1, 0, 1));
-      View divider = new View(this);
-      divider.setBackgroundColor(palette.outlineVariant);
-      root.addView(divider, new LinearLayout.LayoutParams(-1, dp(2)));
+      root.addView(practiceViewport, new LinearLayout.LayoutParams(-1, 0, 1));
       resultBar = new PracticeFooter();
       resultBar.setGravity(Gravity.CENTER_VERTICAL);
-      resultBar.setBackground(surface(this, palette.surfaceContainer, 28));
-      resultBar.setPadding(dp(8), dp(10), dp(8), dp(10));
-      resultBar.setMinimumHeight(dp(56));
-      resultStats = new LinearLayout(this);
-      resultStats.setGravity(Gravity.CENTER);
-      resultBar.addView(resultStats, new LinearLayout.LayoutParams(0, -2, 1));
-      root.addView(resultBar);
-      updateProgress();
+      resultBar.setBaselineAligned(false);
+      resultBar.setBackground(card(this));
+      resultBar.setPadding(dp(4), dp(5), dp(4), dp(5));
+      resultBar.addView(navigation, new LinearLayout.LayoutParams(0, -2, 1));
+      root.addView(resultBar, MaterialComponents.rowLayout(this, 8));
       if (exam && !review) {
         Button finish = button("交卷", () ->
             new AlertDialog.Builder(this)
@@ -1338,9 +1141,11 @@ public class MainActivity extends Activity {
 
   final class PracticePage {
     final SwipeScroll view;
+    final LinearLayout feedback;
 
-    PracticePage(SwipeScroll scroll) {
+    PracticePage(SwipeScroll scroll, LinearLayout feedback) {
       view = scroll;
+      this.feedback = feedback;
     }
   }
 
@@ -1355,21 +1160,22 @@ public class MainActivity extends Activity {
     LinearLayout body = new LinearLayout(this);
     body.setOrientation(LinearLayout.VERTICAL);
     scroll.addView(body);
-    FrameLayout stage = new FrameLayout(this);
     LinearLayout front = new LinearLayout(this);
     front.setOrientation(LinearLayout.VERTICAL);
-    front.setBackground(surface(this, palette.surfaceLowest, 28));
-    front.setPadding(dp(8), dp(8), dp(8), dp(8));
-    TextView typeBadge = label(q.optString("type"), 13);
-    typeBadge.setTextColor(palette.primary);
-    typeBadge.setBackground(bg(palette.primaryContainer));
-    typeBadge.setPadding(dp(8), dp(4), dp(8), dp(4));
+    front.setBackground(card(this));
+    front.setPadding(dp(15), dp(16), dp(15), dp(16));
+    TextView typeBadge = MaterialComponents.text(this, q.optString("type"), 13, palette.primary);
+    emphasize(typeBadge, 600);
+    typeBadge.setBackground(surface(this, palette.primaryContainer, 8));
+    typeBadge.setPadding(dp(10), dp(5), dp(10), dp(5));
     front.addView(typeBadge, new LinearLayout.LayoutParams(-2, -2));
     TextView questionTitle = label((pageIndex + 1) + ". " + q.optString("title"), 17);
-    questionTitle.setPadding(dp(4), dp(6), dp(4), dp(6));
+    MaterialComponents.markHeading(questionTitle);
+    emphasize(questionTitle, 550);
+    questionTitle.setLineSpacing(dp(3), 1.08f);
+    questionTitle.setPadding(dp(2), dp(12), dp(2), dp(6));
     front.addView(questionTitle);
-    stage.addView(front, new FrameLayout.LayoutParams(-1, -2));
-    body.addView(stage);
+    body.addView(front);
     LinearLayout actions = new LinearLayout(this);
     actions.setGravity(Gravity.CENTER_VERTICAL);
     body.addView(actions, new LinearLayout.LayoutParams(-1, -2));
@@ -1400,27 +1206,26 @@ public class MainActivity extends Activity {
                   selectAll.setChecked(draft.length() == opts.length());
                   if (exam) {
                     examAnswers.put(id(q), draft);
-                    updateProgress();
                   }
                   if (!multiple(q) && !exam) {
-                    refreshOptions(front, q);
+                    if (manual(q)) OptionRow.refresh(this, front, q);
                     submit(q);
                   } else {
-                    refreshOptions(front, q);
-                    updateProgress();
+                    OptionRow.refresh(this, front, q);
+                    if (exam) updateProgress();
                   }
                 });
         b.setTag(k);
-        b.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams optionLayout = new LinearLayout.LayoutParams(-1, -2);
         optionLayout.topMargin = dp(8);
-        front.addView(new OptionRow(b), optionLayout);
+        front.addView(new OptionRow(this, b), optionLayout);
       }
-      refreshOptions(front, q);
-      if (multiple(q) && !review) {
+      OptionRow.refresh(this, front, q);
+      if (multiple(q) && !showAnswers) {
         selectAll.setText("全选");
         selectAll.setChecked(draft.length() == opts.length());
-        selectAll.setEnabled(exam || answer(q).isEmpty());
+        selectAll.setMinHeight(dp(48));
+        selectAll.setTextColor(palette.onSurface);
         actions.addView(selectAll);
         selectAll.setOnClickListener(v -> {
           StringBuilder all = new StringBuilder();
@@ -1428,74 +1233,74 @@ public class MainActivity extends Activity {
           draft = selectAll.isChecked() ? all.toString() : "";
           pendingAnswers.put(id(q), draft);
           if (exam) examAnswers.put(id(q), draft);
-          refreshOptions(front, q);
-          updateProgress();
+          OptionRow.refresh(this, front, q);
+          if (exam) updateProgress();
         });
       }
-    } else if (!textComparison || !showAnswers) {
-      EditText e = new EditText(this);
-      if (longAnswer) PracticeAnswerViews.styleLongAnswerInput(this, e);
-      else e.setHint(type.equals("填空题") ? "多个空用 | 分隔" : "输入答案；排序题填写原选项字母顺序");
-      e.setText(draft);
-      e.setEnabled(!review);
+    } else {
       if (type.equals("排序题")) {
         JSONObject opts = q.optJSONObject("options");
         for (char a = 'A'; a <= 'H'; a++)
           if (opts.has("" + a)) front.addView(label(a + "  " + opts.optString("" + a), 16));
       }
-      e.addTextChangedListener(
-          new android.text.TextWatcher() {
-            public void beforeTextChanged(CharSequence s, int a, int c, int f) {}
-
-            public void onTextChanged(CharSequence s, int a, int before, int count) {
-              draft = s.toString();
-              pendingAnswers.put(id(q), draft);
-              if (exam) {
-                examAnswers.put(id(q), draft);
-                updateProgress();
-              }
-            }
-
-            public void afterTextChanged(android.text.Editable s) {}
-          });
-      if (longAnswer) body.addView(e, body.indexOfChild(actions), PracticeAnswerViews.cardLayout(this));
-      else front.addView(e);
+      if (!showAnswers) addAnswerField(q, type, longAnswer, front, body, actions);
     }
-    if (!review && !(textComparison && showAnswers) && (!choice(q) || (!exam && multiple(q)))) {
+    if (!showAnswers && (!choice(q) || (!exam && multiple(q)))) {
       Button submit = button(exam ? "保存答案" : "提交答案", () -> submit(q));
       submit.setSingleLine(false);
       stylePrimary(submit);
-      submit.setStateListAnimator(null);
       submit.setPadding(dp(12), dp(8), dp(12), dp(8));
-      submit.setMinWidth(dp(108));
-      submit.setMinimumWidth(dp(108));
+      submit.setMinWidth(dp(128));
+      submit.setMinimumWidth(dp(128));
       actions.setGravity(Gravity.CENTER);
-      actions.setPadding(0, dp(8), 0, dp(8));
+      actions.setPadding(0, dp(12), 0, dp(8));
       if (multiple(q)) selectAll.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
       actions.addView(submit, new LinearLayout.LayoutParams(-2, -2));
       if (multiple(q)) actions.addView(new Space(this), new LinearLayout.LayoutParams(0, 1, 1));
     }
+    LinearLayout feedback = new LinearLayout(this);
+    feedback.setOrientation(LinearLayout.VERTICAL);
     if (showAnswers) {
+      body.addView(feedback);
       String reference = displayedChoice(q, q.optString("answer"));
       if (textComparison) {
-        PracticeAnswerViews.addComparison(this, body, answer(q), reference);
-      } else if (review) {
-        body.addView(label("参考答案：" + reference, 16));
+        PracticeAnswerViews.addComparison(this, feedback, answer(q), reference);
       } else {
-        TextView referenceLine = label("参考答案：" + (reference.isEmpty() ? "未提供" : reference), 16);
-        referenceLine.setTextColor(palette.correct);
-        referenceLine.setPadding(dp(12), dp(8), dp(12), dp(3));
-        body.addView(referenceLine);
-        TextView selectedLine = label("选择答案：" + displayedChoice(q, answer(q)), 16);
-        selectedLine.setTextColor(palette.incorrect);
-        selectedLine.setPadding(dp(12), dp(3), dp(12), dp(8));
-        body.addView(selectedLine);
+        String key = exam ? "examRight" : rightKey();
+        PracticeAnswerViews.addResult(this, feedback, reference, displayedChoice(q, answer(q)),
+            choice(q), q.has(key), q.optBoolean(key));
       }
-      PracticeAnswerViews.addExplanation(this, body, q.optString("explanation"));
+      PracticeAnswerViews.addExplanation(this, feedback, q.optString("explanation"));
     }
 
     draft = previousDraft;
-    return new PracticePage(scroll);
+    return new PracticePage(scroll, feedback);
+  }
+
+  private void addAnswerField(JSONObject q, String type, boolean longAnswer,
+      LinearLayout front, LinearLayout body, LinearLayout actions) {
+    EditText e = MaterialComponents.field(this, "");
+    if (longAnswer) PracticeAnswerViews.styleLongAnswerInput(this, e);
+    else e.setHint(type.equals("填空题") ? "多个空用 | 分隔"
+        : type.equals("排序题") ? "按顺序填写原选项字母" : "输入答案");
+    e.setText(draft);
+    e.addTextChangedListener(
+        new android.text.TextWatcher() {
+          public void beforeTextChanged(CharSequence s, int a, int c, int f) {}
+
+          public void onTextChanged(CharSequence s, int a, int before, int count) {
+            draft = s.toString();
+            pendingAnswers.put(id(q), draft);
+            if (exam) {
+              String previous = examAnswers.put(id(q), draft);
+              if ((previous == null || previous.isEmpty()) != draft.isEmpty()) updateProgress();
+            }
+          }
+
+          public void afterTextChanged(android.text.Editable s) {}
+        });
+    if (longAnswer) body.addView(e, body.indexOfChild(actions), PracticeAnswerViews.cardLayout(this));
+    else front.addView(e);
   }
 
   void ensurePage(int pageIndex) {
@@ -1513,6 +1318,7 @@ public class MainActivity extends Activity {
 
   void showPracticePage() {
     draft = pendingAnswers.getOrDefault(id(questions.get(index)), answer(questions.get(index)));
+    navigation.position();
     ensurePage(index);
     FrameLayout owner = practiceViewport;
     owner.post(
@@ -1614,6 +1420,14 @@ public class MainActivity extends Activity {
     if (turning || practiceViewport == null) return;
     if (index + delta < 0 || index + delta >= questions.size()) delta = 0;
     rememberCurrentDraft();
+    if (!android.animation.ValueAnimator.areAnimatorsEnabled()) {
+      dragging = false;
+      index += delta;
+      if (delta != 0) savePracticePosition();
+      showPracticePage();
+      positionPages(0);
+      return;
+    }
     final int direction = delta;
     ensurePage(index + direction);
     final int from = index;
@@ -1631,7 +1445,7 @@ public class MainActivity extends Activity {
           .translationX((entry.getKey() - index - direction) * width)
           .scaleX(1f)
           .setDuration(duration)
-          .setInterpolator(new android.view.animation.PathInterpolator(0.22f, 0f, 0.12f, 1f))
+          .setInterpolator(UiMotion.EASE_OUT)
           .withLayer();
     }
     current
@@ -1679,37 +1493,7 @@ public class MainActivity extends Activity {
   }
 
   void updateProgress() {
-    if (resultStats == null || !screen.equals("practice")) return;
-    resultStats.removeAllViews();
-    int done = 0, right = 0, graded = 0;
-    for (JSONObject x : questions) {
-      if (answer(x).isEmpty()) continue;
-      done++;
-      if (exam ? review : x.has(rightKey())) {
-        graded++;
-        if (x.optBoolean(exam ? "examRight" : rightKey())) right++;
-      }
-    }
-    boolean hidden = exam && !review;
-    TextView yes = label("  " + (hidden ? "—" : right), 14);
-    yes.setPadding(dp(2), 0, dp(4), 0);
-    yes.setCompoundDrawablesWithIntrinsicBounds(new ResultIcon(true), null, null, null);
-    yes.setTextColor(palette.correct);
-    yes.setContentDescription(hidden ? "交卷后显示答对数量" : "答对 " + right + " 题");
-    TextView no = label("  " + (hidden ? "—" : (graded - right)), 14);
-    no.setPadding(dp(2), 0, dp(4), 0);
-    no.setCompoundDrawablesWithIntrinsicBounds(new ResultIcon(false), null, null, null);
-    no.setTextColor(palette.incorrect);
-    no.setContentDescription(hidden ? "交卷后显示答错数量" : "答错 " + (graded - right) + " 题");
-    resultStats.addView(yes);
-    resultStats.addView(no);
-    progressLabel = label("已做 " + done + "/" + questions.size(), 14);
-    progressLabel.setGravity(Gravity.CENTER);
-    progressLabel.setPadding(dp(8), 0, dp(8), 0);
-    progressLabel.setMinHeight(dp(48));
-    progressLabel.setContentDescription(progressLabel.getText() + "，打开题号总览");
-    progressLabel.setOnClickListener(v -> showQuestionOverview());
-    resultStats.addView(progressLabel);
+    if (navigation != null && screen.equals("practice")) navigation.results();
   }
 
   final class PracticeFooter extends LinearLayout {
@@ -1775,7 +1559,18 @@ public class MainActivity extends Activity {
   }
 
   int overviewHeight() {
-    return dp(getResources().getConfiguration().screenHeightDp) / 2;
+    android.content.res.Configuration config = getResources().getConfiguration();
+    int height = dp(config.screenHeightDp);
+    return config.screenWidthDp > config.screenHeightDp && height < dp(500)
+        ? Math.round(height * .82f) : height / 2;
+  }
+
+  @Override public void onConfigurationChanged(android.content.res.Configuration config) {
+    super.onConfigurationChanged(config);
+    if (questionOverview instanceof OverviewDialog sheet && sheet.isShowing()) {
+      sheet.getWindow().setLayout(-1, overviewHeight());
+      root.post(sheet.panel::updateShade);
+    }
   }
 
   final class OverviewDialog extends Dialog {
@@ -1827,9 +1622,14 @@ public class MainActivity extends Activity {
         sheet.getWindow().clearFlags(
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
       }
+      if (!android.animation.ValueAnimator.areAnimatorsEnabled()) {
+        moveTo(open ? 0 : overviewHeight());
+        if (!open) sheet.dismiss();
+        return;
+      }
       animate().translationY(open ? 0 : overviewHeight())
-          .setDuration(open ? 220 : 160)
-          .setInterpolator(new android.view.animation.DecelerateInterpolator())
+          .setDuration(open ? UiMotion.ENTER : UiMotion.EXIT)
+          .setInterpolator(UiMotion.EASE_OUT)
           .setUpdateListener(animation -> updateShade())
           .withEndAction(open ? this::updateShade : sheet::dismiss)
           .start();
@@ -1879,74 +1679,12 @@ public class MainActivity extends Activity {
     sheet.requestWindowFeature(Window.FEATURE_NO_TITLE);
     sheet.setCanceledOnTouchOutside(true);
     OverviewPanel content = sheet.panel;
-    content.setOrientation(LinearLayout.VERTICAL);
-    content.setPadding(dp(12), dp(8), dp(12), dp(8));
-    content.setBackground(MaterialComponents.groupedSurface(this, palette.surfaceLow, 28, true, false));
-    View handle = new View(this);
-    handle.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-    handle.setBackground(surface(this, palette.outline, 2));
-    LinearLayout.LayoutParams handleLayout = new LinearLayout.LayoutParams(dp(32), dp(4));
-    handleLayout.gravity = Gravity.CENTER_HORIZONTAL;
-    handleLayout.topMargin = dp(6);
-    handleLayout.bottomMargin = dp(6);
-    content.addView(handle, handleLayout);
-    LinearLayout heading = new LinearLayout(this);
-    heading.setGravity(Gravity.CENTER_VERTICAL);
-    TextView overviewTitle = label("题号总览", 22);
-    MaterialComponents.markHeading(overviewTitle);
-    heading.addView(overviewTitle, new LinearLayout.LayoutParams(0, -2, 1));
-    boolean ungradedExam = exam && !review;
-    if (!ungradedExam) {
-      LinearLayout.LayoutParams ring = new LinearLayout.LayoutParams(dp(64), dp(64));
-      ring.setMarginEnd(dp(8));
-      heading.addView(PracticeResults.overviewAccuracy(this), ring);
-    }
-    heading.addView(button("关闭", () -> content.settle(false)));
-    content.addView(heading);
-    content.addView(label(ungradedExam ? "主题色已作答 · 灰色未答"
-        : "绿 对 · 红 错 · 主题色 未判分 · 灰 未答", 13));
-
-    GridView numbers = new GridView(this);
-    numbers.setId(R.id.question_overview_grid);
+    GridView numbers = QuestionOverview.populate(this, content, () -> content.settle(false));
     content.numbers = numbers;
-    numbers.setNumColumns(GridView.AUTO_FIT);
-    numbers.setColumnWidth(dp(48));
-    numbers.setHorizontalSpacing(dp(6));
-    numbers.setVerticalSpacing(dp(6));
-    numbers.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
-    numbers.setAdapter(new BaseAdapter() {
-      public int getCount() { return questions.size(); }
-      public Object getItem(int position) { return questions.get(position); }
-      public long getItemId(int position) { return position; }
-
-      public View getView(int position, View recycled, ViewGroup parent) {
-        TextView number = recycled instanceof TextView ? (TextView) recycled : new TextView(MainActivity.this);
-        JSONObject q = questions.get(position);
-        boolean answered = !answer(q).isEmpty();
-        boolean ungraded = ungradedExam || (!exam && !q.has(rightKey()));
-        boolean correct = q.optBoolean(exam ? "examRight" : rightKey());
-        int color = palette.surfaceContainer;
-        String status = "未答";
-        if (answered) {
-          color = ungraded ? palette.primaryContainer : correct ? palette.correctContainer : palette.errorContainer;
-          status = ungraded ? (ungradedExam ? "已作答" : "已作答，未判分") : correct ? "答对" : "答错";
-        }
-        GradientDrawable tile = outlined(MainActivity.this, color, 14, position == index);
-        number.setBackground(tile);
-        number.setGravity(Gravity.CENTER);
-        number.setTextColor(palette.onSurface);
-        number.setTextSize(15);
-        number.setText(String.valueOf(position + 1));
-        number.setContentDescription("第 " + (position + 1) + " 题，" + status + (position == index ? "，当前题" : ""));
-        number.setLayoutParams(new AbsListView.LayoutParams(-1, dp(48)));
-        return number;
-      }
-    });
     numbers.setOnItemClickListener((parent, view, position, id) -> {
       sheet.dismiss();
       jumpToQuestion(position);
     });
-    content.addView(numbers, new LinearLayout.LayoutParams(-1, 0, 1));
     sheet.setContentView(content);
     sheet.setOnDismissListener(dialog -> {
       content.animate().cancel();
@@ -1966,54 +1704,6 @@ public class MainActivity extends Activity {
     window.setLayout(-1, overviewHeight());
     numbers.setSelection(index);
     return content;
-  }
-
-  final class ResultIcon extends android.graphics.drawable.Drawable {
-    final boolean ok;
-
-    ResultIcon(boolean value) {
-      ok = value;
-      setBounds(0, 0, dp(22), dp(22));
-    }
-
-    public int getIntrinsicWidth() {
-      return dp(22);
-    }
-
-    public int getIntrinsicHeight() {
-      return dp(22);
-    }
-
-    public void draw(android.graphics.Canvas canvas) {
-      android.graphics.Paint paint =
-          new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-      paint.setColor(ok ? palette.correct : palette.incorrect);
-      android.graphics.Rect bounds = getBounds();
-      canvas.save();
-      canvas.translate(bounds.left, bounds.top);
-      float unit = bounds.width() / 24f;
-      canvas.scale(unit, unit);
-      paint.setStyle(android.graphics.Paint.Style.STROKE);
-      paint.setStrokeWidth(2);
-      paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
-      canvas.drawCircle(12, 12, 10, paint);
-      if (ok) {
-        canvas.drawLine(7, 12, 10.5f, 15.5f, paint);
-        canvas.drawLine(10.5f, 15.5f, 17, 8.5f, paint);
-      } else {
-        canvas.drawLine(8, 8, 16, 16, paint);
-        canvas.drawLine(16, 8, 8, 16, paint);
-      }
-      canvas.restore();
-    }
-
-    public void setAlpha(int alpha) {}
-
-    public void setColorFilter(android.graphics.ColorFilter filter) {}
-
-    public int getOpacity() {
-      return android.graphics.PixelFormat.TRANSLUCENT;
-    }
   }
 
   final class SwipeScroll extends ScrollView {
@@ -2108,67 +1798,6 @@ public class MainActivity extends Activity {
     }
   }
 
-  final class OptionRow extends LinearLayout {
-    final Button option;
-    final TextView status;
-
-    OptionRow(Button option) {
-      super(MainActivity.this);
-      this.option = option;
-      setGravity(Gravity.CENTER_VERTICAL);
-      addView(option, new LayoutParams(0, -2, 1f));
-      status = label("", 13);
-      status.setTypeface(null, android.graphics.Typeface.BOLD);
-      status.setPadding(dp(10), dp(5), dp(10), dp(5));
-      status.setVisibility(View.GONE);
-      LayoutParams statusLayout = new LayoutParams(-2, -2);
-      statusLayout.setMarginStart(dp(8));
-      addView(status, statusLayout);
-    }
-  }
-
-  void refreshOptions(LinearLayout front, JSONObject q) {
-    String expectedAnswer = q.optString("answer");
-    boolean showResult = !expectedAnswer.isEmpty() && ((!exam && !answer(q).isEmpty()) || review);
-    JSONObject options = q.optJSONObject("options");
-    boolean multi = multiple(q);
-    int displayedIndex = 0;
-    for (int i = 0; i < front.getChildCount(); i++) {
-      View v = front.getChildAt(i);
-      if (!(v instanceof OptionRow)) continue;
-      OptionRow row = (OptionRow) v;
-      Button option = row.option;
-      String key = (String) option.getTag();
-      boolean selected = draft.contains(key);
-      int background = selected ? palette.primaryContainer : palette.surfaceLow;
-      int foreground = palette.onSurface;
-      String marker = "";
-      if (showResult) {
-        if (expectedAnswer.contains(key)) {
-          if (multi && !selected) marker = "+ 漏选";
-          background = selected || !multi ? palette.correctContainer : palette.warningContainer;
-          foreground = selected || !multi ? palette.correct : palette.warning;
-        } else if (selected) {
-          if (multi) marker = "× 错选";
-          background = palette.errorContainer;
-          foreground = palette.wrongChoice;
-        }
-      }
-      char letter = (char) ('A' + displayedIndex++);
-      String content = options.optString(key);
-      option.setText(letter + "  " + content);
-      row.status.setVisibility(marker.isEmpty() ? View.GONE : View.VISIBLE);
-      if (!marker.isEmpty()) {
-        row.status.setText(marker);
-        row.status.setTextColor(palette.badgeInk);
-        row.status.setBackground(bg(foreground));
-      }
-      option.setSelected(selected);
-      option.setTextColor(foreground);
-      option.setBackground(outlined(this, background, 18, selected));
-    }
-  }
-
   String displayedChoice(JSONObject q, String answer) {
     List<String> order = orders.get(id(q));
     if (!choice(q) || order == null) return answer;
@@ -2185,7 +1814,12 @@ public class MainActivity extends Activity {
     if (Boolean.FALSE.equals(ok)) put(q, "wrong", q.optInt("wrong") + 1);
     pendingAnswers.remove(id(q));
     saveWhenIdle();
+    PracticePage previous = practicePages.get(index);
+    int scrollY = previous == null ? 0 : previous.view.getScrollY();
     practice();
+    PracticePage answered = practicePages.get(index);
+    if (scrollY > 0) answered.view.post(() -> answered.view.scrollTo(0, scrollY));
+    UiMotion.appear(answered.feedback, dp(8));
     if (PracticeResults.complete(this)) {
       PracticeResults.show(this);
       return;
@@ -2215,7 +1849,8 @@ public class MainActivity extends Activity {
 
   LinearLayout settingsContent() {
     LinearLayout box = new LinearLayout(this);
-    box.setPadding(dp(20), dp(8), dp(20), dp(4));
+    box.setPadding(dp(20), dp(10), dp(20), dp(4));
+    box.setFocusableInTouchMode(true);
     box.setOrientation(LinearLayout.VERTICAL);
     return box;
   }
@@ -2235,27 +1870,28 @@ public class MainActivity extends Activity {
     row.setTextSize(15);
     row.setTextColor(foreground);
     row.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-    row.setMinHeight(dp(48));
-    row.setPaddingRelative(dp(14), dp(8), dp(14), dp(8));
+    row.setMinHeight(dp(52));
+    row.setPaddingRelative(dp(14), dp(10), dp(14), dp(10));
     if (row instanceof EditText) row.setBackground(MaterialComponents.outlinedField(this));
-    else {
-      GradientDrawable surface = surface(this, background, 16);
-      surface.setStroke(dp(1), palette.outlineVariant);
-      row.setBackground(clickable(this, surface));
-    }
+    else row.setBackground(clickable(this, surface(this, background, CONTROL_RADIUS)));
+    if (row instanceof Switch toggle) MaterialComponents.styleSwitch(this, toggle);
     LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(-1, -2);
     layout.bottomMargin = dp(6);
     box.addView(row, layout);
   }
 
   void settingsAction(
-      LinearLayout box, AlertDialog dialog, String title, boolean destructive, Runnable action) {
+      LinearLayout box, AlertDialog dialog, int icon, String title, boolean destructive, Runnable action) {
     Button row = button(
         title,
         () -> {
           if (dialog != null) dialog.dismiss();
           action.run();
         });
+    row.setCompoundDrawablePadding(dp(10));
+    row.setCompoundDrawablesRelativeWithIntrinsicBounds(
+        MaterialComponents.symbol(this, icon, destructive ? palette.incorrect : palette.primary), null,
+        destructive ? null : MaterialComponents.symbol(this, R.drawable.ic_chevron_end, palette.onSurfaceVariant), null);
     settingsRow(
         box, row,
         destructive ? palette.incorrect : palette.onSurface,
@@ -2297,7 +1933,7 @@ public class MainActivity extends Activity {
     d.setOnCancelListener(dialog -> practice());
     if (!exam) {
       settingsAction(
-          box, d, "重练本题", false,
+          box, d, R.drawable.ic_history, "重练本题", false,
           () -> {
             JSONObject q = questions.get(index);
             pendingAnswers.remove(id(q));
@@ -2306,18 +1942,18 @@ public class MainActivity extends Activity {
             save();
             practice();
           });
-      box.addView(new Space(this), new LinearLayout.LayoutParams(-1, dp(12)));
-      settingsAction(box, d, "试题编辑", false, this::edit);
-      if (PracticeResults.complete(this)) settingsAction(box, d, "练习成绩", false, () -> PracticeResults.show(this));
-      toggle(box, "答对自动跳转", "auto");
+      settingsAction(box, d, R.drawable.ic_edit, "试题编辑", false, this::edit);
+      if (PracticeResults.complete(this)) settingsAction(box, d, R.drawable.ic_exam, "练习成绩", false, () -> PracticeResults.show(this));
     }
-    settingsAction(box, d, "搜索试题", false, questionTools::search);
+    settingsAction(box, d, R.drawable.ic_search, "搜索试题", false, questionTools::search);
+    MaterialComponents.caption(this, box, "答题偏好");
+    if (!exam) toggle(box, "答对自动跳转", "auto");
     toggle(box, "选项乱序", exam ? "examShuffle" : "shuffle");
     toggle(box, "判断题选项乱序", exam ? "examJudgmentShuffle" : "judgmentShuffle");
     if (!exam && randomPractice) {
       box.addView(new Space(this), new LinearLayout.LayoutParams(-1, dp(12)));
       settingsAction(
-          box, d, "重新随机", true,
+          box, d, R.drawable.ic_shuffle, "重新随机", true,
           () -> new AlertDialog.Builder(this)
               .setTitle("重新随机")
               .setMessage("清空本题库的随机练习作答记录，重新打乱题序并从第 1 题开始？")
@@ -2327,7 +1963,7 @@ public class MainActivity extends Activity {
     } else if (!exam) {
       box.addView(new Space(this), new LinearLayout.LayoutParams(-1, dp(12)));
       settingsAction(
-          box, d, "清空重练", true,
+          box, d, R.drawable.ic_trash, "清空重练", true,
           () -> new AlertDialog.Builder(this)
               .setTitle(mistakePractice ? "清空错题练习" : "清空顺序练习")
               .setMessage(mistakePractice ? "清空本轮错题练习的作答，并从第 1 题开始？"
@@ -2347,30 +1983,24 @@ public class MainActivity extends Activity {
   }
 
   void editQuestion(JSONObject q, Runnable saved, Runnable canceled) {
-    LinearLayout box = new LinearLayout(this);
-    box.setOrientation(LinearLayout.VERTICAL);
+    LinearLayout box = settingsContent();
     ScrollView sc = new ScrollView(this);
     sc.addView(box);
     Map<String, EditText> edits = new LinkedHashMap<>();
-    for (String key :
-        new String[] {"type", "title", "answer", "explanation", "chapter", "difficulty"}) {
-      EditText e = new EditText(this);
-      e.setHint(key);
-      e.setText(q.optString(key));
-      box.addView(e);
-      edits.put(key, e);
+    String[] keys = {"type", "title", "answer", "explanation", "chapter", "difficulty"};
+    String[] captions = {"题型", "题干", "正确答案", "解析", "章节", "难度"};
+    for (int i = 0; i < keys.length; i++) {
+      String key = keys[i];
+      edits.put(key, MaterialComponents.labeledField(this, box, captions[i], q.optString(key)));
     }
+    JSONObject options = q.optJSONObject("options");
     for (char k = 'A'; k <= 'H'; k++) {
-      EditText e = new EditText(this);
-      e.setHint("选项" + k);
-      JSONObject options = q.optJSONObject("options");
-      e.setText(options == null ? "" : options.optString("" + k));
-      box.addView(e);
-      edits.put("" + k, e);
+      String value = options == null ? "" : options.optString("" + k);
+      edits.put("" + k, MaterialComponents.labeledField(this, box, "选项 " + k, value));
     }
     AlertDialog d =
         new AlertDialog.Builder(this)
-            .setTitle("编辑题型 / 题目 / 答案 / 解析")
+            .setTitle("编辑试题")
             .setView(sc)
             .setPositiveButton("保存", null)
             .setNegativeButton("取消", (dialog, which) -> { if (canceled != null) canceled.run(); })
@@ -2418,11 +2048,12 @@ public class MainActivity extends Activity {
   void settings() {
     if (homeActions != null) homeActions.close();
     LinearLayout box = settingsContent();
-    EditText repo = new EditText(this);
+    EditText repo = MaterialComponents.field(this, "GitHub 账号/仓库");
+    MaterialComponents.caption(this, box, "外观");
     AlertDialog dialog = settingsDialog(
         "总设置 · v" + BuildConfig.VERSION_NAME, box, "保存",
         (d, w) -> prefs.edit().putString("repo", repo.getText().toString().trim()).apply());
-    settingsAction(box, dialog, "主题颜色 · " + paletteChoice.label, false, this::chooseThemeColor);
+    settingsAction(box, dialog, R.drawable.ic_palette, "主题颜色 · " + paletteChoice.label, false, this::chooseThemeColor);
     Switch dark = new Switch(this);
     dark.setText("暗黑模式");
     dark.setChecked(darkMode);
@@ -2434,13 +2065,13 @@ public class MainActivity extends Activity {
       home();
     });
     settingsRow(box, dark, palette.onSurface, palette.surfaceLow);
+    MaterialComponents.caption(this, box, "应用更新");
     toggle(box, "启动时检查更新", "updates");
-    repo.setHint("GitHub 账号/仓库");
     repo.setSingleLine(true);
     repo.setText(prefs.getString("repo", BuildConfig.UPDATE_REPO));
     settingsRow(box, repo, palette.onSurface, palette.surfaceLow);
     settingsAction(
-        box, null, "检查更新", false,
+        box, null, R.drawable.ic_history, "检查更新", false,
         () -> {
           prefs.edit().putString("repo", repo.getText().toString().trim()).apply();
           checkUpdate(true);
@@ -2463,7 +2094,11 @@ public class MainActivity extends Activity {
       row.setButtonTintList(android.content.res.ColorStateList.valueOf(preview.primary));
       row.setMinHeight(dp(52));
       row.setPadding(dp(12), 0, dp(12), 0);
-      row.setBackground(outlined(this, preview.primaryContainer, 14, false));
+      GradientDrawable swatch = surface(this, preview.primaryContainer, CONTROL_RADIUS);
+      row.setBackground(clickable(this, swatch));
+      row.setOnCheckedChangeListener((view, checked) ->
+          swatch.setStroke(checked ? dp(2) : 0, preview.primary));
+      UiMotion.press(row);
       RadioGroup.LayoutParams rowLayout = new RadioGroup.LayoutParams(-1, -2);
       rowLayout.bottomMargin = dp(8);
       choices.addView(row, rowLayout);
@@ -2489,6 +2124,7 @@ public class MainActivity extends Activity {
     theme.applyStyle(darkMode ? R.style.PickQDarkTheme : R.style.AppTheme, true);
     theme.applyStyle(darkMode ? selected.darkStyle : selected.nativeStyle, true);
     getTheme().setTo(theme);
+    getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(palette.surface));
     getWindow().setStatusBarColor(palette.surface);
     if (android.os.Build.VERSION.SDK_INT >= 27) getWindow().setNavigationBarColor(palette.surface);
     View decor = getWindow().getDecorView();

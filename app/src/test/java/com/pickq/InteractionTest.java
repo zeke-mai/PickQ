@@ -1087,6 +1087,98 @@ public class InteractionTest {
   }
 
   @Test
+  public void emptyLibraryOffersBothFirstActionsWithoutOpeningTheMenu() {
+    activity.banks = new JSONArray();
+    activity.prefs.edit().remove("folders").commit();
+    activity.home();
+    assertNull(withText(activity.body, "未分组题库"));
+    assertTrue(withText(activity.body, "导入题库").performClick());
+    assertEquals(android.content.Intent.ACTION_OPEN_DOCUMENT,
+        shadowOf(activity).getNextStartedActivity().getAction());
+    assertTrue(withText(activity.body, "新建文件夹").performClick());
+    AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+    assertEquals("新建文件夹", shadowOf(dialog).getTitle());
+    dialog.dismiss();
+  }
+
+  @Test
+  public void libraryProgressKeepsModesSeparateAndExcludesCutQuestions() throws Exception {
+    JSONArray entries = activity.bank.getJSONArray("questions");
+    entries.getJSONObject(0).put("response", "AB").put("wrong", 2);
+    entries.getJSONObject(1).put("randomResponse", "A");
+    entries.getJSONObject(2).put("randomResponse", "AB");
+    entries.getJSONObject(3).put("response", "AB").put("randomResponse", "A").put("cut", true);
+    activity.bankPage();
+    assertNotNull(withText(activity.body, "已做 1 / 3 题"));
+    assertNotNull(withText(activity.body, "已做 2 题"));
+    assertNotNull(withText(activity.body, "继续练习"));
+    assertNotNull(withText(activity.body, "33%"));
+    assertEquals("AB", entries.getJSONObject(3).getString("response"));
+  }
+
+  private View navigationButton(String description) {
+    ArrayList<View> matches = new ArrayList<>();
+    activity.resultBar.findViewsWithText(matches, description, View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+    assertEquals(1, matches.size());
+    return matches.get(0);
+  }
+
+  @Test
+  public void navigationButtonsKeepDraftAndPositionAndStopAtEdges() {
+    activity.startPractice(false);
+    layout();
+    View previous = navigationButton("上一题"), next = navigationButton("下一题");
+    assertFalse(previous.isEnabled());
+    activity.practicePages.get(0).view.findViewWithTag("A").performClick();
+    next.performClick();
+    settle();
+    assertEquals(1, activity.index);
+    assertNotNull(withText(activity.bar, "2/4"));
+    assertTrue(previous.isEnabled());
+    previous.performClick();
+    settle();
+    assertEquals("A", activity.draft);
+    assertTrue(activity.practicePages.get(0).view.findViewWithTag("A").isSelected());
+    activity.jumpToQuestion(3);
+    assertFalse(next.isEnabled());
+  }
+
+  @Test
+  public void feedbackReplacesSubmitAndCorrectSelectionsUseSuccessInk() {
+    activity.startPractice(false);
+    View page = activity.practicePages.get(0).view;
+    withText(page, "全选").performClick();
+    withText(page, "提交答案").performClick();
+    View result = activity.practicePages.get(0).view;
+    assertNull(withText(result, "全选"));
+    assertNull(withText(result, "提交答案"));
+    assertEquals(activity.palette.correct,
+        ((TextView) withText(result, "选择答案：AB")).getCurrentTextColor());
+    assertFalse(result.findViewWithTag("A").isClickable());
+  }
+
+  @Test
+  public void resizeImmediatelyRepositionsCachedPagesAndKeepsTheFooterAccessible() {
+    activity.startPractice(false);
+    activity.jumpToQuestion(1);
+    settle();
+    for (int[] size : new int[][] {{320, 560}, {820, 350}, {360, 640}}) {
+      int width = activity.dp(size[0]), height = activity.dp(size[1]);
+      activity.root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+          View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+      activity.root.layout(0, 0, width, height);
+      int pageWidth = activity.practiceViewport.getWidth();
+      assertTrue(pageWidth <= activity.dp(680) + 1);
+      assertTrue(activity.practiceViewport.getHeight() > 0);
+      assertEquals(-pageWidth, activity.practicePages.get(0).view.getTranslationX(), .01f);
+      assertEquals(0, activity.practicePages.get(1).view.getTranslationX(), .01f);
+      assertEquals(pageWidth, activity.practicePages.get(2).view.getTranslationX(), .01f);
+      assertTrue(activity.resultBar.getBottom() <= height);
+      assertTrue(activity.progressLabel.getHeight() >= activity.dp(48));
+    }
+  }
+
+  @Test
   public void repeatedTurnsReusePreparedPageAndKeepMenus() throws Exception {
     activity.startPractice(false);
     layout();

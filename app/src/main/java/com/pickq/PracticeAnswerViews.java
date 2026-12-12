@@ -24,8 +24,26 @@ final class PracticeAnswerViews {
     field.setPadding(activity.dp(16), activity.dp(14), activity.dp(16), activity.dp(14));
     field.setTextSize(16);
     field.setTextColor(activity.palette.onSurface);
-    field.setBackground(activity.bg(activity.palette.surfaceLowest));
+    field.setBackground(MaterialComponents.outlinedField(activity));
     field.setHint("在此填写答案");
+  }
+
+  static void addResult(MainActivity activity, LinearLayout body, String reference, String response,
+      boolean choice, boolean graded, boolean right) {
+    Colors colors = activity.palette;
+    LinearLayout result = new LinearLayout(activity);
+    result.setOrientation(LinearLayout.VERTICAL);
+    result.setBackground(card(activity));
+    result.setPadding(activity.dp(16), activity.dp(14), activity.dp(16), activity.dp(14));
+    TextView correct = MaterialComponents.text(activity,
+        "参考答案：" + (reference.isEmpty() ? "未提供" : reference), 15, colors.correct);
+    result.addView(correct);
+    int ink = !graded ? colors.primary : right ? colors.correct : colors.incorrect;
+    TextView answer = MaterialComponents.text(activity,
+        (choice ? "选择答案：" : "你的答案：") + (response.isEmpty() ? "未作答" : response), 15, ink);
+    answer.setPadding(0, activity.dp(6), 0, 0);
+    result.addView(answer);
+    body.addView(result, cardLayout(activity));
   }
 
   static void addExplanation(MainActivity activity, LinearLayout body, String explanation) {
@@ -55,7 +73,7 @@ final class PracticeAnswerViews {
       MainActivity activity, LinearLayout body, String title, View content, int accent) {
     LinearLayout card = new LinearLayout(activity);
     card.setOrientation(LinearLayout.VERTICAL);
-    card.setBackground(activity.bg(activity.palette.surfaceLowest));
+    card.setBackground(card(activity));
     card.setPadding(activity.dp(16), activity.dp(14), activity.dp(16), activity.dp(16));
     TextView heading = activity.label(title, 15);
     heading.setTextColor(accent);
