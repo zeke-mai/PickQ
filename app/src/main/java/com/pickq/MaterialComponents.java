@@ -23,16 +23,24 @@ final class MaterialComponents {
   static TextView text(MainActivity activity, String value, int size, int color) {
     TextView view = new TextView(activity);
     view.setText(value);
+    styleText(activity, view, size, color);
+    return view;
+  }
+
+  static void styleText(MainActivity activity, TextView view, int size, int color) {
     view.setTextSize(size);
     view.setTextColor(color);
     view.setLineSpacing(activity.dp(1), 1.06f);
     view.setIncludeFontPadding(false);
-    return view;
   }
 
   static Button button(MainActivity activity, String title, Runnable action) {
     Button button = new Button(activity);
     button.setText(title);
+    return styleButton(activity, button, action);
+  }
+
+  static Button styleButton(MainActivity activity, Button button, Runnable action) {
     button.setAllCaps(false);
     button.setTextSize(15);
     button.setTextColor(activity.palette.onSurface);

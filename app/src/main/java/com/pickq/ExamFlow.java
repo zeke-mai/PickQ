@@ -236,11 +236,16 @@ final class ExamFlow {
       String answer = activity.examAnswers.getOrDefault(activity.id(q), "");
       if (!answer.isEmpty() && activity.manual(q)) {
         final int next = i + 1;
+        LinearLayout content = activity.settingsContent();
+        content.addView(activity.questionLabel(q.optString("title"), 17));
+        content.addView(activity.label("你的答案：" + activity.displayedChoice(q, answer), 16));
+        content.addView(activity.questionLabel("参考：" + q.optString("answer"), 16));
+        ScrollView scroll = new ScrollView(activity);
+        scroll.addView(content);
         new AlertDialog.Builder(activity)
             .setCancelable(false)
             .setTitle("主观题人工判分")
-            .setMessage(q.optString("title") + "\n你的答案：" + activity.displayedChoice(q, answer)
-                + "\n参考：" + q.optString("answer"))
+            .setView(scroll)
             .setPositiveButton("答对", (d, w) -> {
               gradeOne(q, true);
               gradeNext(next);

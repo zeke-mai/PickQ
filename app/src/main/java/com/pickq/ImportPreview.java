@@ -226,7 +226,7 @@ final class ImportPreview extends LinearLayout {
       status.setBackground(surface(activity, mix(colors.surfaceLowest, accent, .12f), 7));
       location.setText(entry.location());
       String stem = entry.row.getOrDefault("题干", "");
-      title.setText(stem.isEmpty() ? "（缺少题干）" : stem);
+      title.setText(stem.isEmpty() ? "（缺少题干）" : ImageTags.summary(stem));
       note.setText(!entry.valid() ? entry.errors.get(0) : !entry.duplicate.isEmpty() ? entry.duplicate
           : !entry.warnings.isEmpty() ? entry.warnings.get(0) : entry.row.get("题型"));
       note.setTextColor(issue || !entry.valid() ? accent : colors.onSurfaceVariant);

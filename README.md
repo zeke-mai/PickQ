@@ -17,7 +17,15 @@ Android 8.0+ 本地刷题应用。 [下载 APK](https://github.com/zeke-mai/Pick
 
 支持题干、题型、选项 A–H、正确答案、解析、章节和难度，非必要列可省略；兼容“试题内容 / 试题类型 / 正确选项”等表头及旧 XLS 材料题。
 
-支持单选、多选、不定项、判断、填空、简答、排序、计算和论述。格式错误题不导入，文档内完全重复题默认跳过，可选择保留；缺少标准答案的题使用人工判分。图片题暂不支持。
+支持单选、多选、不定项、判断、填空、简答、排序、计算和论述。格式错误题不导入，文档内完全重复题默认跳过，可选择保留；缺少标准答案的题使用人工判分。
+
+### 题目图片
+
+题干、选项、参考答案和解析可在文字中插入一个或多个图片标签，例如 `如图所示 <img href="https://example.org/figure.png" alt="电路图">，求电流大小。` 也支持 `<img src="…">`。已导入的题目保留了原标签，无需重新导入。直接粘贴在 Excel 中的嵌入图片暂不支持。
+
+- 打开题目详情或练习时，应用会向图片地址请求文件。练习会同时准备相邻题目。支持公开的 HTTPS 和 HTTP 图片链接，推荐 HTTPS，单张图片最大 8 MB。
+- 首次加载成功后，图片会保存在应用私有目录。再次查看时先显示已保存的图片，再按需后台更新。断网、链接失效或返回无效内容时保留旧图。首次加载失败时，恢复联网后可重新打开题目重试。
+- 缓存按完整链接区分。编辑和导出 Excel 时保留原始标签，导出文件不包含缓存图片。卸载或清除应用数据会删除本机缓存。
 
 ## 项目结构
 
@@ -30,6 +38,7 @@ Android 8.0+ 本地刷题应用。 [下载 APK](https://github.com/zeke-mai/Pick
 | 首页与题库管理 | `LibraryScreen`、`HomeActions`、`CutQuestions`、`DuplicateQuestions` |
 | Excel 读写与导入预览 | `ExcelImporter`、`Xlsx`、`ImportReview`、`ImportPreview`、`BankWorkbook` |
 | 练习与判分反馈 | `PracticeNavigation`、`OptionRow`、`QuestionOverview`、`PracticeAnswerViews`、`PracticeResults` |
+| 图文排版与本地图片缓存 | `ImageTags`、`QuestionText`、`QuestionImages`、`QuestionImageStore` |
 | 模拟考试 | `ExamFlow`、`ExamAllocation`、`ExamHistory` |
 
 界面和导入流程的 Robolectric 测试位于 `app/src/test/`。独立的 Excel 解析、格式校验和滑动测试位于 `tests/`，运行命令见 [Android 工作流](.github/workflows/android.yml)。

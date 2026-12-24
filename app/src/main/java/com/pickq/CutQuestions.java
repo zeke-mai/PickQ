@@ -71,7 +71,8 @@ final class CutQuestions {
     row.setPaddingRelative(activity.dp(4), activity.dp(6), activity.dp(10), activity.dp(6));
     row.setBackground(card(activity));
 
-    TextView title = activity.label(question.optString("title"), 16);
+    String summary = ImageTags.summary(question.optString("title"));
+    TextView title = activity.label(summary, 16);
     title.setMinHeight(activity.dp(48));
     title.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
     title.setMaxLines(2);
@@ -86,7 +87,7 @@ final class CutQuestions {
       show();
       activity.toast("已恢复到练习和模拟考试");
     });
-    restore.setContentDescription("恢复：" + question.optString("title"));
+    restore.setContentDescription("恢复：" + summary);
     restore.setTextColor(activity.palette.onPrimaryContainer);
     restore.setBackground(clickable(activity, surface(activity, activity.palette.primaryContainer, CONTROL_RADIUS)));
     row.addView(restore);

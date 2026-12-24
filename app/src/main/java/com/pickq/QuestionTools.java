@@ -35,7 +35,8 @@ final class QuestionTools {
     content.addView(list, new LinearLayout.LayoutParams(-1, activity.dp(maxHeight)));
     List<Integer> results = new ArrayList<>();
     List<String> titles = new ArrayList<>();
-    for (JSONObject question : activity.questions) titles.add(searchKey(question.optString("title")));
+    for (JSONObject question : activity.questions)
+      titles.add(searchKey(ImageTags.summary(question.optString("title"))));
     ArrayAdapter<String> adapter = new ArrayAdapter<>(activity, android.R.layout.simple_list_item_1);
     list.setAdapter(adapter);
     AlertDialog dialog = new AlertDialog.Builder(activity)
@@ -73,6 +74,6 @@ final class QuestionTools {
   }
 
   private static String line(int index, JSONObject q) {
-    return (index + 1) + ". [" + q.optString("type") + "] " + q.optString("title");
+    return (index + 1) + ". [" + q.optString("type") + "] " + ImageTags.summary(q.optString("title"));
   }
 }

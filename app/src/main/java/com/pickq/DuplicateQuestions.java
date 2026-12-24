@@ -55,7 +55,7 @@ final class DuplicateQuestions {
     TextView heading = activity.label(header, 15);
     MaterialComponents.markHeading(heading);
     card.addView(heading);
-    card.addView(activity.label(first.optString("title"), 16));
+    card.addView(activity.label(ImageTags.summary(first.optString("title")), 16));
 
     Set<Integer> selected = new LinkedHashSet<>();
     Button edit = activity.button("编辑", () -> {
@@ -75,7 +75,7 @@ final class DuplicateQuestions {
       row.setGravity(Gravity.CENTER_VERTICAL);
       CheckBox check = new CheckBox(activity);
       check.setMinHeight(activity.dp(48));
-      check.setText(activity.getString(R.string.duplicate_choice, index + 1, answer(question)));
+      check.setText(activity.getString(R.string.duplicate_choice, index + 1, ImageTags.summary(answer(question))));
       check.setMaxLines(2);
       check.setEllipsize(android.text.TextUtils.TruncateAt.END);
       check.setOnCheckedChangeListener((button, checked) -> {
@@ -107,8 +107,9 @@ final class DuplicateQuestions {
       if (options.has(letter)) details.append("\n").append(letter).append(". ").append(options.optString(letter));
     }
     details.append("\n\n参考答案：").append(answer(question));
-    new AlertDialog.Builder(activity).setTitle("第 " + (index + 1) + " 题")
-        .setMessage(details).setPositiveButton("关闭", null).show();
+    LinearLayout content = activity.settingsContent();
+    content.addView(activity.questionLabel(details.toString(), 16));
+    activity.settingsDialog("第 " + (index + 1) + " 题", content, "关闭", null).show();
   }
 
   private static String answer(JSONObject question) {

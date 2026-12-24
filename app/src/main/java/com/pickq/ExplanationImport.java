@@ -90,7 +90,7 @@ final class ExplanationImport {
       for (int i = 0; i < Math.min(8, matches.changes.size()); i++) {
         ExplanationMatches.Change change = matches.changes.get(i);
         TextView example = activity.label((change.replacesExisting() ? "可覆盖 · " : "新增 · ")
-            + change.question.optString("title") + "\n" + change.text, 14);
+            + ImageTags.summary(change.question.optString("title")) + "\n" + ImageTags.summary(change.text), 14);
         example.setMaxLines(4);
         example.setEllipsize(android.text.TextUtils.TruncateAt.END);
         example.setBackground(activity.bg(activity.palette.surfaceLow));

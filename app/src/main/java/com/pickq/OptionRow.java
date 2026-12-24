@@ -85,7 +85,7 @@ final class OptionRow extends LinearLayout {
     option.setSelected(selected);
     option.setClickable(!locked);
     option.setTextColor(ink);
-    option.setContentDescription(letter + "，" + content
+    option.setContentDescription(letter + "，" + ImageTags.summary(content)
         + (graded && correct ? "，正确选项" : graded && selected ? "，错误选项" : ""));
     int size = Math.max(activity.dp(28), Math.round(option.getTextSize() * 1.65f));
     int gap = activity.dp(10);
@@ -94,7 +94,7 @@ final class OptionRow extends LinearLayout {
         highlighted ? colors.badgeInk : colors.onSurfaceVariant), 0, 3, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     text.setSpan(new LeadingMarginSpan.Standard(0, size + gap), 0, text.length(),
         Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-    option.setText(text);
+    QuestionText.bind(activity, option, text, size + gap);
     status.setVisibility(marker.isEmpty() ? GONE : VISIBLE);
     if (!marker.isEmpty()) {
       status.setText(marker);
@@ -126,12 +126,13 @@ final class OptionRow extends LinearLayout {
         float x, int top, int baseline, int bottom, Paint paint) {
       int oldColor = paint.getColor();
       float center = baseline + (paint.ascent() + paint.descent()) / 2;
+      if (bottom - top > size * 2) center = (top + bottom) / 2f;
       float radius = size * .32f;
       paint.setColor(background);
       canvas.drawRoundRect(x, center - size / 2f, x + size, center + size / 2f, radius, radius, paint);
       paint.setColor(ink);
       float left = x + (size - paint.measureText(text, start, start + 1)) / 2;
-      canvas.drawText(text, start, start + 1, left, baseline, paint);
+      canvas.drawText(text, start, start + 1, left, center - (paint.ascent() + paint.descent()) / 2, paint);
       paint.setColor(oldColor);
     }
   }

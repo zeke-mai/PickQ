@@ -8,6 +8,7 @@ import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import java.util.List;
 
 final class PracticeAnswerViews {
   private PracticeAnswerViews() {}
@@ -35,8 +36,8 @@ final class PracticeAnswerViews {
     result.setOrientation(LinearLayout.VERTICAL);
     result.setBackground(card(activity));
     result.setPadding(activity.dp(16), activity.dp(14), activity.dp(16), activity.dp(14));
-    TextView correct = MaterialComponents.text(activity,
-        "参考答案：" + (reference.isEmpty() ? "未提供" : reference), 15, colors.correct);
+    TextView correct = questionText(activity, "参考答案：" + (reference.isEmpty() ? "未提供" : reference), 15);
+    correct.setTextColor(colors.correct);
     result.addView(correct);
     int ink = !graded ? colors.primary : right ? colors.correct : colors.incorrect;
     TextView answer = MaterialComponents.text(activity,
@@ -48,25 +49,48 @@ final class PracticeAnswerViews {
 
   static void addExplanation(MainActivity activity, LinearLayout body, String explanation) {
     if (explanation.trim().isEmpty()) return;
-    if (ExplanationMathView.hasFormula(explanation)) {
-      addCard(activity, body, "解析", new ExplanationMathView(activity, explanation), activity.palette.onSurface);
-    } else {
-      addCard(activity, body, "解析", explanation, activity.palette.onSurface);
+    if (!ExplanationMathView.hasFormula(explanation)) {
+      addCard(activity, body, "解析", questionText(activity, explanation, 16), activity.palette.onSurface);
+      return;
     }
+    List<ImageTags.Tag> tags = ImageTags.find(explanation);
+    if (tags.isEmpty()) {
+      addCard(activity, body, "解析", new ExplanationMathView(activity, explanation), activity.palette.onSurface);
+      return;
+    }
+    // Keep remote images out of the isolated, local-only KaTeX WebView.
+    LinearLayout parts = new LinearLayout(activity);
+    parts.setOrientation(LinearLayout.VERTICAL);
+    int offset = 0;
+    for (ImageTags.Tag tag : tags) {
+      addPart(activity, parts, explanation.substring(offset, tag.start));
+      parts.addView(questionText(activity, explanation.substring(tag.start, tag.end), 16));
+      offset = tag.end;
+    }
+    addPart(activity, parts, explanation.substring(offset));
+    addCard(activity, body, "解析", parts, activity.palette.onSurface);
+  }
+
+  private static void addPart(MainActivity activity, LinearLayout parts, String text) {
+    if (text.trim().isEmpty()) return;
+    parts.addView(ExplanationMathView.hasFormula(text)
+        ? new ExplanationMathView(activity, text) : questionText(activity, text, 16));
   }
 
   static void addComparison(MainActivity activity, LinearLayout body, String submitted, String reference) {
     CharSequence[] compared = AnswerDifferences.highlight(submitted, reference, activity.palette.difference);
-    addCard(activity, body, "你的答案", submitted.trim().isEmpty() ? "未作答" : compared[0], activity.palette.primary);
-    addCard(activity, body, "参考答案", reference.trim().isEmpty() ? "未提供" : compared[1], activity.palette.correct);
+    TextView answer = activity.label("", 16);
+    answer.setPadding(0, 0, 0, 0);
+    answer.setText(submitted.trim().isEmpty() ? "未作答" : compared[0]);
+    addCard(activity, body, "你的答案", answer, activity.palette.primary);
+    addCard(activity, body, "参考答案",
+        questionText(activity, reference.trim().isEmpty() ? "未提供" : compared[1], 16), activity.palette.correct);
   }
 
-  private static void addCard(
-      MainActivity activity, LinearLayout body, String title, CharSequence text, int accent) {
-    TextView content = activity.label("", 16);
-    content.setText(text);
+  private static TextView questionText(MainActivity activity, CharSequence text, int size) {
+    TextView content = activity.questionLabel(text, size);
     content.setPadding(0, 0, 0, 0);
-    addCard(activity, body, title, content, accent);
+    return content;
   }
 
   private static void addCard(

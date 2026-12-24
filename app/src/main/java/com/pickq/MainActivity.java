@@ -26,6 +26,7 @@ public class MainActivity extends Activity {
   final QuestionTools questionTools = new QuestionTools(this);
   final DuplicateQuestions duplicateQuestions = new DuplicateQuestions(this);
   final ExplanationImport explanationImport = new ExplanationImport(this);
+  QuestionImages questionImages;
   Map<String, List<String>> orders = new HashMap<>();
   int index = 0;
   boolean exam = false, review = false;
@@ -98,6 +99,7 @@ public class MainActivity extends Activity {
 
   public void onCreate(Bundle b) {
     super.onCreate(b);
+    questionImages = new QuestionImages(this);
     prefs = getSharedPreferences("settings", 0);
     darkMode = prefs.getBoolean("darkMode", false);
     applyPalette(Palette.read(prefs.getString("themePalette", "")));
@@ -207,6 +209,10 @@ public class MainActivity extends Activity {
     if (size >= 18) emphasize(t, 650);
     t.setPadding(dp(12), dp(12), dp(12), dp(12));
     return t;
+  }
+
+  TextView questionLabel(CharSequence text, int size) {
+    return QuestionText.label(this, text, size);
   }
 
   GradientDrawable bg(int c) {
@@ -741,7 +747,7 @@ public class MainActivity extends Activity {
     if (!entry.row.getOrDefault("解析", "").isEmpty())
       detail.append("\n解析：").append(entry.row.get("解析"));
     ScrollView scroll = new ScrollView(this);
-    scroll.addView(label(detail.toString(), 16));
+    scroll.addView(questionLabel(detail.toString(), 16));
     new AlertDialog.Builder(this)
         .setTitle("题目检查详情")
         .setNeutralButton("修改", (d, w) -> editImportEntry(entry))
@@ -1007,7 +1013,8 @@ public class MainActivity extends Activity {
       row.setBackground(clickable(this, card(this)));
       LinearLayout copy = new LinearLayout(this);
       copy.setOrientation(LinearLayout.VERTICAL);
-      TextView title = MaterialComponents.text(this, q.optString("title"), 16, palette.onSurface);
+      String summary = ImageTags.summary(q.optString("title"));
+      TextView title = MaterialComponents.text(this, summary, 16, palette.onSurface);
       title.setSingleLine(true);
       title.setEllipsize(android.text.TextUtils.TruncateAt.END);
       copy.addView(title);
@@ -1023,7 +1030,7 @@ public class MainActivity extends Activity {
       countLayout.setMarginStart(dp(10));
       row.addView(count, countLayout);
       row.addView(MaterialComponents.decorativeIcon(this, R.drawable.ic_chevron_end, palette.onSurfaceVariant));
-      MaterialComponents.action(row, q.optString("title") + "，" + subtitle + "，" + count.getText(),
+      MaterialComponents.action(row, summary + "，" + subtitle + "，" + count.getText(),
           () -> showMistake(q));
       body.addView(row, MaterialComponents.rowLayout(this, 8));
     }
@@ -1035,13 +1042,13 @@ public class MainActivity extends Activity {
 
   void showMistake(JSONObject q, String title) {
     LinearLayout box = settingsContent();
-    box.addView(label(q.optString("title"), 17));
+    box.addView(questionLabel(q.optString("title"), 17));
     JSONObject options = q.optJSONObject("options");
     if (options != null) {
       for (char letter = 'A'; letter <= 'H'; letter++) {
         String option = options.optString(String.valueOf(letter));
         if (!option.isEmpty()) {
-          TextView row = label(letter + "  " + option, 15);
+          TextView row = questionLabel(letter + "  " + option, 15);
           row.setBackground(bg(palette.surfaceLow));
           LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(-1, -2);
           layout.bottomMargin = dp(6);
@@ -1050,7 +1057,7 @@ public class MainActivity extends Activity {
       }
     }
     String reference = q.optString("answer");
-    TextView answer = label("参考答案：" + (reference.isEmpty() ? "未提供" : reference), 16);
+    TextView answer = questionLabel("参考答案：" + (reference.isEmpty() ? "未提供" : reference), 16);
     answer.setTextColor(palette.correct);
     box.addView(answer);
     PracticeAnswerViews.addExplanation(this, box, q.optString("explanation"));
@@ -1169,7 +1176,7 @@ public class MainActivity extends Activity {
     typeBadge.setBackground(surface(this, palette.primaryContainer, 8));
     typeBadge.setPadding(dp(10), dp(5), dp(10), dp(5));
     front.addView(typeBadge, new LinearLayout.LayoutParams(-2, -2));
-    TextView questionTitle = label((pageIndex + 1) + ". " + q.optString("title"), 17);
+    TextView questionTitle = questionLabel((pageIndex + 1) + ". " + q.optString("title"), 17);
     MaterialComponents.markHeading(questionTitle);
     emphasize(questionTitle, 550);
     questionTitle.setLineSpacing(dp(3), 1.08f);
@@ -1195,8 +1202,8 @@ public class MainActivity extends Activity {
       }
       for (String k : keys) {
         Button b =
-            button(
-                k + "  " + opts.optString(k),
+            QuestionText.option(
+                this,
                 () -> {
                   if (review || (!exam && !answer(q).isEmpty())) return;
                   if (multiple(q)) {
@@ -1241,7 +1248,7 @@ public class MainActivity extends Activity {
       if (type.equals("排序题")) {
         JSONObject opts = q.optJSONObject("options");
         for (char a = 'A'; a <= 'H'; a++)
-          if (opts.has("" + a)) front.addView(label(a + "  " + opts.optString("" + a), 16));
+          if (opts.has("" + a)) front.addView(questionLabel(a + "  " + opts.optString("" + a), 16));
       }
       if (!showAnswers) addAnswerField(q, type, longAnswer, front, body, actions);
     }
@@ -1479,7 +1486,7 @@ public class MainActivity extends Activity {
     else if (PracticeAnswerViews.longAnswer(q.optString("type"))) record(q, null);
     else if (manual(q)) {
       LinearLayout content = settingsContent();
-      content.addView(label(q.optString("answer"), 16));
+      content.addView(questionLabel(q.optString("answer"), 16));
       PracticeAnswerViews.addExplanation(this, content, q.optString("explanation"));
       ScrollView scroll = new ScrollView(this);
       scroll.addView(content);
