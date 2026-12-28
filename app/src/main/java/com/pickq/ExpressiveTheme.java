@@ -52,11 +52,15 @@ final class ExpressiveTheme {
     final int correctContainer, errorContainer, warningContainer, destructiveContainer, badgeInk;
 
     Colors(Palette choice, boolean dark) {
+      this(choice, dark, false);
+    }
+
+    Colors(Palette choice, boolean dark, boolean warm) {
       primary = dark ? choice.darkPrimary : choice.source;
       onPrimary = dark ? choice.containerInk : ON_PRIMARY;
-      surface = dark ? 0xff151318 : SURFACE;
-      surfaceLowest = dark ? 0xff211f29 : SURFACE_LOWEST;
-      surfaceLow = dark ? 0xff2b2935 : 0xfff4f5fa;
+      surface = warm ? (dark ? 0xff211c16 : 0xfff4ebd8) : dark ? 0xff151318 : SURFACE;
+      surfaceLowest = warm ? (dark ? 0xff2b251f : 0xfffff8e9) : dark ? 0xff211f29 : SURFACE_LOWEST;
+      surfaceLow = warm ? (dark ? 0xff393128 : 0xfff4ecd9) : dark ? 0xff2b2935 : 0xfff4f5fa;
       surfaceContainer = dark ? 0xff34323f : SURFACE_CONTAINER;
       surfaceHigh = dark ? 0xff41404d : 0xffe3e6f1;
       onSurface = dark ? 0xfff2f0fc : ON_SURFACE;

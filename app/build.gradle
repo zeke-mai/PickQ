@@ -10,8 +10,8 @@ android {
         applicationId 'com.pickq'
         minSdk 26
         targetSdk 34
-        versionCode Integer.parseInt(System.getenv('VERSION_CODE') ?: '114')
-        versionName System.getenv('VERSION_NAME') ?: '0.4.0'
+        versionCode Integer.parseInt(System.getenv('VERSION_CODE') ?: '116')
+        versionName System.getenv('VERSION_NAME') ?: '0.5.0'
         buildConfigField 'String', 'UPDATE_REPO', '"' + (System.getenv('UPDATE_REPO') ?: '') + '"'
     }
 

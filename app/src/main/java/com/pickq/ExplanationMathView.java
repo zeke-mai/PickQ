@@ -30,7 +30,7 @@ final class ExplanationMathView extends WebView {
     getSettings().setAllowFileAccess(false);
     getSettings().setAllowContentAccess(false);
     getSettings().setJavaScriptEnabled(true);
-    byte[] html = document(text, activity.palette.onSurface).getBytes(StandardCharsets.UTF_8);
+    byte[] html = document(text, activity.palette.onSurface, activity.reading).getBytes(StandardCharsets.UTF_8);
     setWebViewClient(new WebViewClient() {
       @Override
       public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -76,7 +76,7 @@ final class ExplanationMathView extends WebView {
     return null;
   }
 
-  private static String document(String text, int ink) {
+  private static String document(String text, int ink, Reading reading) {
     return """
         <!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -104,6 +104,7 @@ final class ExplanationMathView extends WebView {
         <script defer src="auto-render.min.js"></script>
         <script defer src="render.js"></script>
         </head><body><main>""".replace("%s", Integer.toHexString(ink & 0x00ffffff))
+        .replace("16px/1.5 sans-serif", (16 + reading.offset()) + "px/" + (1.5f + reading.spacing()) + " " + reading.family())
         + TextUtils.htmlEncode(text) + "</main></body></html>";
   }
 

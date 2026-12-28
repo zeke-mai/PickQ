@@ -874,6 +874,184 @@ public class InteractionTest {
     assertTrue(withText(activity.body, "100 / 100 分").getParent() instanceof ViewGroup);
   }
 
+  private void startExam(int minutes) {
+    activity.examFlow.setup();
+    AlertDialog setup = ShadowAlertDialog.getLatestAlertDialog();
+    View content = setup.getWindow().getDecorView();
+    android.widget.EditText duration = content.findViewById(
+        withText(content, "考试时长（分钟，0 为不限时）").getLabelFor());
+    duration.setText(String.valueOf(minutes));
+    shadowOf(Looper.getMainLooper()).idle();
+    setup.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+    shadowOf(Looper.getMainLooper()).idle();
+  }
+
+  @Test public void timedPaperRestoresQuestionOrderChoiceOrderAnswersAndGradesOnce() throws Exception {
+    activity.prefs.edit().putBoolean("examShuffle", true).commit();
+    startExam(5);
+    assertTrue(activity.paper.active());
+    JSONObject first = activity.questions.get(0);
+    String id = activity.id(first);
+    ArrayList<String> order = new ArrayList<>(activity.orders.get(id));
+    withText(activity.practicePages.get(0).view, "全选").performClick();
+    activity.jumpToQuestion(2);
+    long end = activity.paper.state.getLong("deadline");
+    controller.pause().stop().destroy();
+    controller = Robolectric.buildActivity(MainActivity.class).setup().visible();
+    activity = controller.get();
+    assertTrue(activity.paper.active());
+    assertEquals(2, activity.index);
+    assertEquals(end, activity.paper.state.getLong("deadline"));
+    assertEquals(id, activity.id(activity.questions.get(0)));
+    assertEquals(order, activity.orders.get(id));
+    assertEquals("AB", activity.examAnswers.get(id));
+    assertEquals("已做 1/4", activity.progressLabel.getText().toString());
+    activity.paper.state.put("deadline", System.currentTimeMillis() - 1);
+    controller.pause().stop().destroy();
+    controller = Robolectric.buildActivity(MainActivity.class).setup().visible();
+    activity = controller.get();
+    assertTrue(activity.review);
+    assertFalse(activity.bank.has("activeExam"));
+    activity.paper.tick();
+    activity.examFlow.finish();
+    JSONArray history = activity.bank.getJSONArray("examHistory");
+    assertEquals(1, history.length());
+    assertEquals("1", history.getJSONObject(0).getString("score"));
+    assertEquals(1, activity.bank.getJSONObject("learningStats").getJSONObject("chapters")
+        .getJSONObject("").getInt("attempts"));
+  }
+
+  @Test public void untimedPaperCanLeaveAndContinueWithSameAnswers() throws Exception {
+    startExam(0);
+    activity.practicePages.get(0).view.findViewWithTag("A").performClick();
+    activity.jumpToQuestion(1);
+    activity.onBackPressed();
+    ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+    shadowOf(Looper.getMainLooper()).idle();
+    assertEquals("bank", activity.screen);
+    activity.paper.choose();
+    ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+    shadowOf(Looper.getMainLooper()).idle();
+    assertEquals(1, activity.index);
+    assertEquals("A", activity.answer(activity.questions.get(0)));
+    assertEquals(0, activity.paper.state.getLong("deadline"));
+    activity.examFlow.finish();
+    assertTrue(activity.review);
+    assertFalse(activity.bank.has("activeExam"));
+  }
+
+  @Test public void rejectsOversizedDuration() {
+    startExam(1441);
+    assertFalse(activity.paper.active());
+    assertFalse(activity.bank.has("activeExam"));
+  }
+
+  @Test public void countdownBlocksLateChangesAndDismissesOpenConfirmation() throws Exception {
+    long[] now = {10000};
+    activity.paper.clock = () -> now[0];
+    startExam(1);
+    assertNotNull(withText(activity.root, "剩余时间  00:01:00"));
+    JSONObject first = activity.questions.get(0);
+    activity.paper.answer(activity.id(first), "AB");
+    activity.paper.submitPrompt();
+    AlertDialog prompt = ShadowAlertDialog.getLatestAlertDialog();
+    now[0] += 60001;
+    activity.paper.answer(activity.id(first), "A");
+    shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
+    assertFalse(prompt.isShowing());
+    assertTrue(activity.review);
+    assertTrue(first.getBoolean("examRight"));
+    assertEquals(1, activity.bank.getJSONArray("examHistory").length());
+  }
+
+  @Test public void interruptionDuringManualGradingDoesNotDoubleCountMistakes() throws Exception {
+    for (int i = 0; i < 4; i++)
+      activity.bank.getJSONArray("questions").getJSONObject(i).put("type", "简答题");
+    startExam(0);
+    for (JSONObject q : activity.questions) activity.paper.answer(activity.id(q), "答案");
+    activity.examFlow.finish();
+    ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
+    shadowOf(Looper.getMainLooper()).idle();
+    assertEquals(1, activity.paper.state.getJSONObject("marks").length());
+    controller.pause().stop().destroy();
+    controller = Robolectric.buildActivity(MainActivity.class).setup().visible();
+    activity = controller.get();
+    for (int i = 0; i < 3; i++) {
+      ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+      shadowOf(Looper.getMainLooper()).idle();
+    }
+    assertTrue(activity.review);
+    assertEquals(1, activity.questions.get(0).getInt("wrong"));
+    assertEquals("3", activity.bank.getJSONArray("examHistory").getJSONObject(0).getString("score"));
+  }
+
+  @Test public void largeExamUpdatesProgressWithoutWalkingAllQuestions() {
+    startExam(0);
+    ArrayList<JSONObject> original = activity.questions;
+    activity.questions = new ArrayList<JSONObject>(original) {
+      @Override public java.util.Iterator<JSONObject> iterator() {
+        throw new AssertionError("Progress must not rescan the entire paper");
+      }
+    };
+    while (activity.questions.size() < 10000) activity.questions.add(new JSONObject());
+    activity.paper.answer(activity.id(original.get(0)), "A");
+    activity.updateProgress();
+    assertEquals("已做 1/10000", activity.progressLabel.getText().toString());
+    activity.paper.answer(activity.id(original.get(0)), "");
+    activity.updateProgress();
+    assertEquals("已做 0/10000", activity.progressLabel.getText().toString());
+    activity.questions = original;
+  }
+
+  @Test public void statisticsTrackAttemptsButExcludeUngradedAndRecitingFromAccuracy() throws Exception {
+    JSONObject first = activity.bank.getJSONArray("questions").getJSONObject(0).put("chapter", "函数");
+    activity.startPractice(false);
+    activity.draft = "AB";
+    activity.submit(first);
+    LearningStats.record(activity, first, false, StudyPlan.today());
+    LearningStats.record(activity, first, null, StudyPlan.today());
+    activity.bankPage();
+    StudySession.start(activity, StudySession.RECITE, StudyPlan.active(activity.bank));
+    activity.record(first, true);
+    activity.bankPage();
+    new LearningStats(activity, false).show();
+    assertNotNull(withText(activity.body, "作答 3 次    答对 1 / 2    正确率 50%"));
+    assertNotNull(withText(activity.body, "累计学习 1 天"));
+    assertNotNull(withText(activity.body, "函数"));
+    withText(activity.body, "练习本章").performClick();
+    assertEquals(1, activity.questions.size());
+    assertSame(first, activity.questions.get(0));
+    activity.home();
+    new LearningStats(activity, true).show();
+    activity.onBackPressed();
+    assertEquals("home", activity.screen);
+  }
+
+  @Test public void readingSettingsChangeQuestionOptionsAndWarmSurfaceAfterRestart() throws Exception {
+    int before = activity.palette.surface;
+    activity.prefs.edit().putString("reading", "3221").commit();
+    activity.applyPalette(activity.paletteChoice);
+    assertNotEquals(before, activity.palette.surface);
+    activity.startPractice(false);
+    View page = activity.practicePages.get(0).view;
+    TextView title = (TextView) withText(page, "1. Question 0");
+    TextView option = page.findViewWithTag("A");
+    float scale = activity.getResources().getDisplayMetrics().scaledDensity;
+    assertEquals(21 * scale, title.getTextSize(), .01f);
+    assertEquals(20 * scale, option.getTextSize(), .01f);
+    assertTrue(title.getLineSpacingMultiplier() > 1.3f);
+    Reading.show(activity);
+    AlertDialog d = ShadowAlertDialog.getLatestAlertDialog();
+    assertNotNull(withText(d.getWindow().getDecorView(), "字号 · 特大"));
+    d.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+    shadowOf(Looper.getMainLooper()).idle();
+    controller.pause().stop().destroy();
+    controller = Robolectric.buildActivity(MainActivity.class).setup().visible();
+    activity = controller.get();
+    assertEquals("monospace", activity.reading.family());
+    assertTrue(activity.reading.warm());
+  }
+
   @Test
   public void mistakePracticeIncludesOnlyActiveMistakesAndKeepsSequentialAnswers() throws Exception {
     JSONArray entries = activity.bank.getJSONArray("questions");

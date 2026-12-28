@@ -33,8 +33,8 @@ final class OptionRow extends LinearLayout {
     setBaselineAligned(false);
     option.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
     option.setMinHeight(activity.dp(56));
-    option.setTextSize(16);
     option.setLineSpacing(activity.dp(2), 1.05f);
+    activity.reading.apply(option, 16);
     option.setPaddingRelative(activity.dp(12), activity.dp(12), activity.dp(12), activity.dp(12));
     option.setForeground(new RippleDrawable(ColorStateList.valueOf(activity.palette.ripple), null,
         surface(activity, Color.WHITE, RADIUS)));

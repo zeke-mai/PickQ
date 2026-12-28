@@ -42,6 +42,7 @@ final class PracticeAnswerViews {
     int ink = !graded ? colors.primary : right ? colors.correct : colors.incorrect;
     TextView answer = MaterialComponents.text(activity,
         (choice ? "选择答案：" : "你的答案：") + (response.isEmpty() ? "未作答" : response), 15, ink);
+    activity.reading.apply(answer, 15);
     answer.setPadding(0, activity.dp(6), 0, 0);
     result.addView(answer);
     body.addView(result, cardLayout(activity));
@@ -80,6 +81,7 @@ final class PracticeAnswerViews {
   static void addComparison(MainActivity activity, LinearLayout body, String submitted, String reference) {
     CharSequence[] compared = AnswerDifferences.highlight(submitted, reference, activity.palette.difference);
     TextView answer = activity.label("", 16);
+    activity.reading.apply(answer, 16);
     answer.setPadding(0, 0, 0, 0);
     answer.setText(submitted.trim().isEmpty() ? "未作答" : compared[0]);
     addCard(activity, body, "你的答案", answer, activity.palette.primary);

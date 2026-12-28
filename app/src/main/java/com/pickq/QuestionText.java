@@ -31,6 +31,7 @@ final class QuestionText implements QuestionImages.Target {
       }
     };
     MaterialComponents.styleText(activity, view, size, activity.palette.onSurface);
+    activity.reading.apply(view, size);
     int padding = activity.dp(12);
     view.setPadding(padding, padding, padding, padding);
     bind(activity, view, text, 0);

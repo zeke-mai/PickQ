@@ -20,6 +20,7 @@ public class MainActivity extends Activity {
   ArrayList<JSONObject> questions = new ArrayList<>();
   Map<String, String> examAnswers = new HashMap<>();
   final LibraryScreen library = new LibraryScreen(this);
+  final ExamDraft paper = new ExamDraft(this);
   final ExamFlow examFlow = new ExamFlow(this);
   final BankExport bankExport = new BankExport(this);
   final BackupUi backup = new BackupUi(this);
@@ -107,6 +108,7 @@ public class MainActivity extends Activity {
 
   Palette paletteChoice = Palette.LAVENDER;
   boolean darkMode;
+  Reading reading;
   Colors palette = new Colors(paletteChoice, false);
 
   public void onCreate(Bundle b) {
@@ -136,6 +138,7 @@ public class MainActivity extends Activity {
     bankExport.restore(b);
     explanationImport.restore(b);
     home();
+    if (paper.reopenTimed()) return;
     if (b != null && b.containsKey("pendingImportUri"))
       requestImport(Uri.parse(b.getString("pendingImportUri")));
     else if (!handleIncomingIntent(getIntent())) checkUpdate(false);
@@ -189,6 +192,12 @@ public class MainActivity extends Activity {
   }
 
   @Override
+  protected void onResume() {
+    super.onResume();
+    paper.tick();
+  }
+
+  @Override
   protected void onPause() {
     super.onPause();
     if (pendingSave || screen.equals("practice")) save();
@@ -196,6 +205,7 @@ public class MainActivity extends Activity {
 
   @Override
   protected void onDestroy() {
+    paper.reset();
     backup.close();
     importGeneration++;
     if (importProgress != null) importProgress.dismiss();
@@ -662,6 +672,10 @@ public class MainActivity extends Activity {
   }
 
   void requestImport(Uri uri) {
+    if (paper.active()) {
+      toast("请先交卷或保存本场考试后再导入");
+      return;
+    }
     if (uri == null) {
       toast("未收到题库文件");
       return;
@@ -1127,6 +1141,13 @@ public class MainActivity extends Activity {
       shell("");
       addBack(mistakePractice && !exam ? "返回错题集" : "返回题库", this::onBackPressed);
       navigation = new PracticeNavigation(this);
+      if (exam && !review) {
+        TextView clock = MaterialComponents.text(this, "", 15, palette.primary);
+        clock.setGravity(Gravity.CENTER);
+        clock.setPadding(0, 0, 0, dp(8));
+        root.addView(clock);
+        paper.attach(clock);
+      }
       if (!exam) bar.addView(cutQuestions.toolbarAction(this::cutCurrentQuestion));
       addSettings("练习设置", this::practiceMenu);
       practiceExam = exam;
@@ -1150,12 +1171,7 @@ public class MainActivity extends Activity {
       resultBar.addView(navigation, new LinearLayout.LayoutParams(0, -2, 1));
       root.addView(resultBar, MaterialComponents.rowLayout(this, 8));
       if (exam && !review) {
-        Button finish = button("交卷", () ->
-            new AlertDialog.Builder(this)
-                .setMessage("确认交卷？未答题按零分计。")
-                .setPositiveButton("交卷", (d, w) -> examFlow.finish())
-                .setNegativeButton("继续答题", null)
-                .show());
+        Button finish = button("交卷", paper::submitPrompt);
         stylePrimary(finish);
         resultBar.addView(finish);
       }
@@ -1207,7 +1223,9 @@ public class MainActivity extends Activity {
     TextView questionTitle = questionLabel((pageIndex + 1) + ". " + q.optString("title"), 17);
     MaterialComponents.markHeading(questionTitle);
     emphasize(questionTitle, 550);
-    questionTitle.setLineSpacing(dp(3), 1.08f);
+    questionTitle.setLineSpacing(dp(3), 1.08f + reading.spacing());
+    if (!"sans-serif".equals(reading.family()))
+      questionTitle.setTypeface(android.graphics.Typeface.create(reading.family(), android.graphics.Typeface.NORMAL));
     questionTitle.setPadding(dp(2), dp(12), dp(2), dp(6));
     front.addView(questionTitle);
     if (exam) body.addView(front);
@@ -1236,6 +1254,7 @@ public class MainActivity extends Activity {
         for (char a = 'A'; a <= 'H'; a++) if (opts.has("" + a)) keys.add("" + a);
         if (shuffleOptions(q)) Collections.shuffle(keys);
         orders.put(id(q), keys);
+        paper.order(id(q), keys);
       }
       for (String k : keys) {
         Button b =
@@ -1249,7 +1268,7 @@ public class MainActivity extends Activity {
                   pendingAnswers.put(id(q), draft);
                   selectAll.setChecked(draft.length() == opts.length());
                   if (exam) {
-                    examAnswers.put(id(q), draft);
+                    paper.answer(id(q), draft);
                   }
                   if (!multiple(q) && !exam) {
                     if (manual(q)) OptionRow.refresh(this, front, q);
@@ -1276,7 +1295,7 @@ public class MainActivity extends Activity {
           for (char k = 'A'; k <= 'H'; k++) if (opts.has("" + k)) all.append(k);
           draft = selectAll.isChecked() ? all.toString() : "";
           pendingAnswers.put(id(q), draft);
-          if (exam) examAnswers.put(id(q), draft);
+          if (exam) paper.answer(id(q), draft);
           OptionRow.refresh(this, front, q);
           if (exam) updateProgress();
         });
@@ -1331,6 +1350,7 @@ public class MainActivity extends Activity {
     if (longAnswer) PracticeAnswerViews.styleLongAnswerInput(this, e);
     else e.setHint(type.equals("填空题") ? "多个空用 | 分隔"
         : type.equals("排序题") ? "按顺序填写原选项字母" : "输入答案");
+    reading.apply(e, 16);
     e.setText(draft);
     e.addTextChangedListener(
         new android.text.TextWatcher() {
@@ -1340,7 +1360,7 @@ public class MainActivity extends Activity {
             draft = s.toString();
             pendingAnswers.put(id(q), draft);
             if (exam) {
-              String previous = examAnswers.put(id(q), draft);
+              String previous = paper.answer(id(q), draft);
               if ((previous == null || previous.isEmpty()) != draft.isEmpty()) updateProgress();
             }
           }
@@ -1425,7 +1445,7 @@ public class MainActivity extends Activity {
   void rememberCurrentDraft() {
     String questionId = id(questions.get(index));
     pendingAnswers.put(questionId, draft);
-    if (exam && !review) examAnswers.put(questionId, draft);
+    if (exam && !review) paper.answer(questionId, draft);
   }
 
   void jumpToQuestion(int position) {
@@ -1438,6 +1458,7 @@ public class MainActivity extends Activity {
   }
 
   void savePracticePosition() {
+    if (paper.active()) paper.savePosition();
     if (session != null && !exam) {
       put(session.state, "current", id(questions.get(index)));
       saveWhenIdle();
@@ -1532,7 +1553,7 @@ public class MainActivity extends Activity {
       return;
     }
     if (exam) {
-      examAnswers.put(id(q), draft);
+      paper.answer(id(q), draft);
       updateProgress();
     } else if (!answer(q).isEmpty()) return;
     else if (session == null && PracticeAnswerViews.longAnswer(q.optString("type"))) record(q, null);
@@ -1873,7 +1894,9 @@ public class MainActivity extends Activity {
     put(response, responseKey(), draft);
     put(response, rightKey(), ok);
     if (session != null) put(session.results, id(q), response);
-    StudyPlan.record(q, ok, StudyPlan.today());
+    long day = StudyPlan.today();
+    StudyPlan.record(q, ok, day);
+    LearningStats.record(this, q, ok, day);
     pendingAnswers.remove(id(q));
     saveWhenIdle();
     PracticePage previous = practicePages.get(index);
@@ -2122,6 +2145,7 @@ public class MainActivity extends Activity {
         "总设置 · v" + BuildConfig.VERSION_NAME, box, "保存",
         (d, w) -> prefs.edit().putString("repo", repo.getText().toString().trim()).apply());
     settingsAction(box, dialog, R.drawable.ic_palette, "主题颜色 · " + paletteChoice.label, false, this::chooseThemeColor);
+    settingsAction(box, dialog, R.drawable.ic_book, "阅读设置", false, () -> Reading.show(this));
     Switch dark = new Switch(this);
     dark.setText("暗黑模式");
     dark.setChecked(darkMode);
@@ -2201,9 +2225,10 @@ public class MainActivity extends Activity {
     home();
   }
 
-  private void applyPalette(Palette selected) {
+  void applyPalette(Palette selected) {
+    reading = new Reading(prefs);
     paletteChoice = selected;
-    palette = new Colors(selected, darkMode);
+    palette = new Colors(selected, darkMode, reading.warm());
     android.content.res.Resources.Theme theme = getResources().newTheme();
     theme.applyStyle(darkMode ? R.style.PickQDarkTheme : R.style.AppTheme, true);
     theme.applyStyle(darkMode ? selected.darkStyle : selected.nativeStyle, true);
@@ -2426,7 +2451,8 @@ public class MainActivity extends Activity {
       return;
     }
     if (screen.equals("home")) super.onBackPressed();
-    else if (screen.equals("bank") || screen.equals("folder")) home();
+    else if (screen.equals("bank") || screen.equals("folder") || screen.equals("statsAll")) home();
+    else if (paper.active()) paper.leave();
     else if (exam && !review && screen.equals("practice"))
       new AlertDialog.Builder(this)
           .setMessage("退出会放弃当前考试，确认退出？")

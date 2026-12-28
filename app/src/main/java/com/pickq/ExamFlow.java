@@ -18,7 +18,18 @@ final class ExamFlow {
     this.activity = activity;
   }
 
+  private final Map<String, Boolean> marks = new HashMap<>();
+
+  void restorePoints(Map<String, BigDecimal> saved) {
+    points = saved;
+    grading = false;
+    marks.clear();
+  }
+
   void reset() {
+    activity.paper.reset();
+    grading = false;
+    marks.clear();
     points.clear();
   }
 
@@ -40,6 +51,10 @@ final class ExamFlow {
     int numeric = android.text.InputType.TYPE_CLASS_NUMBER;
     int decimal = numeric | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL;
     MaterialComponents.caption(activity, box, "计分与选项");
+    LinearLayout timeRow = new LinearLayout(activity);
+    EditText duration = examField(timeRow, "考试时长（分钟，0 为不限时）", "0", numeric);
+    duration.setSelectAllOnFocus(true);
+    box.addView(timeRow);
     CheckBox autoScore = new CheckBox(activity);
     autoScore.setText("按总分自动分配");
     activity.settingsRow(box, autoScore, activity.palette.onSurface, activity.palette.surfaceLow);
@@ -167,8 +182,17 @@ final class ExamFlow {
                         activity.toast(e.getMessage());
                         return;
                       }
+                      int minutes;
+                      try {
+                        String raw = duration.getText().toString().trim();
+                        minutes = raw.isEmpty() ? 0 : Integer.parseInt(raw);
+                        if (minutes < 0 || minutes > 1440) throw new NumberFormatException();
+                      } catch (NumberFormatException error) {
+                        duration.setError("请输入 0 到 1440 分钟");
+                        return;
+                      }
                       activity.questions = chosen;
-                      points = scores;
+                      restorePoints(scores);
                       Collections.shuffle(activity.questions);
                       activity.examAnswers.clear();
                       activity.pendingAnswers.clear();
@@ -179,6 +203,7 @@ final class ExamFlow {
                       activity.session = null;
                       grading = false;
                       activity.index = 0;
+                      activity.paper.begin(points, minutes);
                       d.dismiss();
                       activity.practice();
                     }));
@@ -228,6 +253,11 @@ final class ExamFlow {
   void finish() {
     if (!activity.exam || activity.review || grading) return;
     grading = true;
+    activity.paper.stopTimer();
+    if (activity.paper.state != null) {
+      activity.put(activity.paper.state, "submitted", true);
+      activity.save();
+    }
     gradeNext(0);
   }
 
@@ -236,6 +266,11 @@ final class ExamFlow {
       JSONObject q = activity.questions.get(i);
       String answer = activity.examAnswers.getOrDefault(activity.id(q), "");
       if (!answer.isEmpty() && activity.manual(q)) {
+        JSONObject saved = activity.paper.state == null ? null : activity.paper.state.optJSONObject("marks");
+        if (saved != null && saved.has(activity.id(q))) {
+          marks.put(activity.id(q), saved.optBoolean(activity.id(q)));
+          continue;
+        }
         final int next = i + 1;
         LinearLayout content = activity.settingsContent();
         content.addView(activity.questionLabel(q.optString("title"), 17));
@@ -258,11 +293,16 @@ final class ExamFlow {
             .show();
         return;
       }
-      gradeOne(q, !answer.isEmpty() && activity.correct(q, answer));
+      marks.put(activity.id(q), !answer.isEmpty() && activity.correct(q, answer));
     }
     BigDecimal score = BigDecimal.ZERO, total = BigDecimal.ZERO;
     int right = 0, answered = 0;
+    long day = StudyPlan.today();
     for (JSONObject q : activity.questions) {
+      boolean ok = Boolean.TRUE.equals(marks.get(activity.id(q)));
+      activity.put(q, "examRight", ok);
+      StudyPlan.record(q, ok, day);
+      if (!activity.answer(q).trim().isEmpty()) LearningStats.record(activity, q, ok, day);
       BigDecimal point = points.get(activity.id(q));
       total = total.add(point);
       if (!activity.answer(q).trim().isEmpty()) answered++;
@@ -273,6 +313,8 @@ final class ExamFlow {
     }
     ExamHistory.add(activity, scoreText(score), scoreText(total), activity.questions.size(), answered, right);
     activity.review = true;
+    activity.bank.remove("activeExam");
+    activity.paper.reset();
     grading = false;
     activity.index = 0;
     activity.save();
@@ -296,8 +338,11 @@ final class ExamFlow {
   }
 
   void gradeOne(JSONObject q, boolean ok) {
-    activity.put(q, "examRight", ok);
-    StudyPlan.record(q, ok, StudyPlan.today());
+    marks.put(activity.id(q), ok);
+    if (activity.paper.state != null) {
+      activity.put(activity.paper.state.optJSONObject("marks"), activity.id(q), ok);
+      activity.saveWhenIdle();
+    }
   }
 
 }

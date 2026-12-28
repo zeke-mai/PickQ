@@ -139,7 +139,9 @@ final class PracticeNavigation extends LinearLayout {
       return;
     }
     int done = 0, right = 0, graded = 0;
-    for (JSONObject question : activity.questions) {
+    // Active papers store only nonempty answers. Avoid scanning the paper on each tap.
+    if (activity.paper.active()) done = activity.examAnswers.size();
+    else for (JSONObject question : activity.questions) {
       if (activity.answer(question).isEmpty()) continue;
       done++;
       if (activity.exam ? activity.review : activity.result(question).has(activity.rightKey())) {

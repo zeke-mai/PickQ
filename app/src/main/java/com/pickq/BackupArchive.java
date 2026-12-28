@@ -234,7 +234,7 @@ final class BackupArchive {
       Object value = prefs.get(key);
       if (TOGGLES.contains(key)) {
         require(value instanceof Boolean, "设置项类型异常");
-      } else if (key.equals("folders") || key.equals("themePalette") || key.equals("repo")
+      } else if (key.equals("folders") || key.equals("themePalette") || key.equals("repo") || key.equals("reading")
           || ((key.startsWith("position:") || key.startsWith("randomPosition:")) && key.endsWith(":question"))) {
         require(value instanceof String, "设置项不是文本");
         if (key.equals("folders")) new JSONArray((String) value);

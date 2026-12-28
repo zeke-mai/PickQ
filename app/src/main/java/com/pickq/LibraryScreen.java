@@ -32,6 +32,8 @@ final class LibraryScreen {
   void home() {
     activity.screen = "home";
     activity.shell("我的题库");
+    activity.bar.addView(iconButton(activity, R.drawable.ic_stats, "学习统计",
+        () -> new LearningStats(activity, true).show()));
     activity.addSettings("总设置", activity::settings);
     List<String> folders = activity.folderNames();
     List<JSONObject> items = activity.sortedBanks();
@@ -189,6 +191,8 @@ final class LibraryScreen {
     activity.screen = "bank";
     activity.shell(activity.bank.optString("name"));
     activity.addBack("返回主界面", activity::home);
+    activity.bar.addView(iconButton(activity, R.drawable.ic_stats, "题库统计",
+        () -> new LearningStats(activity, false).show()));
     activity.addSettings("题库设置", activity::bankSettings);
     Colors colors = activity.palette;
     JSONArray questions = activity.bank.optJSONArray("questions");
@@ -214,7 +218,7 @@ final class LibraryScreen {
     row("智能复习", null, R.drawable.ic_review, colors.mint, "今日待复习 " + due + " 题",
         activity.study::review);
     section(activity, "考试", null);
-    row("模拟考试", null, R.drawable.ic_exam, colors.ocean, "自定义组卷", activity.examFlow::setup);
+    row("模拟考试", null, R.drawable.ic_exam, colors.ocean, activity.bank.has("activeExam") ? "继续考试" : "自定义组卷", activity.paper::choose);
     JSONArray history = activity.bank.optJSONArray("examHistory");
     String records = (history == null ? 0 : history.length()) + " 次";
     row("考试记录", null, R.drawable.ic_history, colors.mint, records,
