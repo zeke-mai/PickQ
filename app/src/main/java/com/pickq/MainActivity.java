@@ -22,10 +22,14 @@ public class MainActivity extends Activity {
   final LibraryScreen library = new LibraryScreen(this);
   final ExamFlow examFlow = new ExamFlow(this);
   final BankExport bankExport = new BankExport(this);
+  final BackupUi backup = new BackupUi(this);
   final CutQuestions cutQuestions = new CutQuestions(this);
   final QuestionTools questionTools = new QuestionTools(this);
   final DuplicateQuestions duplicateQuestions = new DuplicateQuestions(this);
   final ExplanationImport explanationImport = new ExplanationImport(this);
+  final StudyTools study = new StudyTools(this);
+  final Notebook notebook = new Notebook(this);
+  StudySession session;
   QuestionImages questionImages;
   Map<String, List<String>> orders = new HashMap<>();
   int index = 0;
@@ -80,7 +84,15 @@ public class MainActivity extends Activity {
   }
 
   String answer(JSONObject q) {
-    return exam ? examAnswers.getOrDefault(id(q), "") : q.optString(responseKey());
+    return exam ? examAnswers.getOrDefault(id(q), "") : result(q).optString(responseKey());
+  }
+
+  JSONObject result(JSONObject q) {
+    return session == null || exam ? q : session.read(q);
+  }
+
+  boolean reciting() {
+    return !exam && session != null && session.recite;
   }
 
   String responseKey() {
@@ -184,6 +196,7 @@ public class MainActivity extends Activity {
 
   @Override
   protected void onDestroy() {
+    backup.close();
     importGeneration++;
     if (importProgress != null) importProgress.dismiss();
     if (questionOverview != null) questionOverview.dismiss();
@@ -264,6 +277,7 @@ public class MainActivity extends Activity {
   }
 
   void home() {
+    session = null;
     library.home();
   }
 
@@ -391,6 +405,7 @@ public class MainActivity extends Activity {
     settingsAction(box, dialog, R.drawable.ic_library, "合并题库", false, this::chooseBankToMerge);
     settingsAction(box, dialog, R.drawable.ic_upload, "导出题库", false, () -> bankExport.showOptions(bank));
     settingsAction(box, dialog, R.drawable.ic_book, "导入解析", false, () -> explanationImport.chooseFile(bank));
+    settingsAction(box, dialog, R.drawable.ic_images, "题库图片", false, () -> new OfflineImages(this).show());
     settingsAction(box, dialog, R.drawable.ic_search, "检查重复题", false, duplicateQuestions::show);
     settingsAction(box, dialog, R.drawable.ic_trash, "删除题库", true, this::deleteBank);
     dialog.show();
@@ -583,6 +598,10 @@ public class MainActivity extends Activity {
 
   protected void onActivityResult(int r, int c, Intent data) {
     super.onActivityResult(r, c, data);
+    if (r == BackupUi.EXPORT || r == BackupUi.IMPORT) {
+      backup.complete(r, c == RESULT_OK && data != null ? data.getData() : null);
+      return;
+    }
     if (r == ExplanationImport.REQUEST) {
       explanationImport.complete(c == RESULT_OK && data != null ? data.getData() : null);
       return;
@@ -854,6 +873,7 @@ public class MainActivity extends Activity {
   }
 
   void bankPage() {
+    session = null;
     library.bank();
   }
 
@@ -868,6 +888,7 @@ public class MainActivity extends Activity {
   }
 
   void startPractice(boolean random) {
+    session = null;
     mistakePractice = false;
     randomPractice = random;
     loadPracticeQuestions();
@@ -946,6 +967,7 @@ public class MainActivity extends Activity {
   }
 
   void startMistakePractice(List<JSONObject> mistakes) {
+    session = null;
     List<JSONObject> available = new ArrayList<>(mistakes);
     available.removeIf(CutQuestions::contains);
     if (available.isEmpty()) {
@@ -988,6 +1010,7 @@ public class MainActivity extends Activity {
   }
 
   void wrongPage() {
+    long today = StudyPlan.today();
     screen = "wrong";
     shell("错题集");
     addBack("返回题库", this::bankPage);
@@ -1018,7 +1041,7 @@ public class MainActivity extends Activity {
       title.setSingleLine(true);
       title.setEllipsize(android.text.TextUtils.TruncateAt.END);
       copy.addView(title);
-      String subtitle = q.optString("type") + (CutQuestions.contains(q) ? "  ·  已斩" : "");
+      String subtitle = q.optString("type") + "  ·  " + StudyPlan.reviewSummary(q, today);
       TextView type = MaterialComponents.text(this, subtitle, 13, palette.onSurfaceVariant);
       type.setPadding(0, dp(4), 0, 0);
       copy.addView(type);
@@ -1040,8 +1063,9 @@ public class MainActivity extends Activity {
     showMistake(q, "错题详情");
   }
 
-  void showMistake(JSONObject q, String title) {
+  AlertDialog showMistake(JSONObject q, String title) {
     LinearLayout box = settingsContent();
+    notebook.detail(box, q);
     box.addView(questionLabel(q.optString("title"), 17));
     JSONObject options = q.optJSONObject("options");
     if (options != null) {
@@ -1061,7 +1085,9 @@ public class MainActivity extends Activity {
     answer.setTextColor(palette.correct);
     box.addView(answer);
     PracticeAnswerViews.addExplanation(this, box, q.optString("explanation"));
-    settingsDialog(title, box, "关闭", null).show();
+    AlertDialog details = settingsDialog(title, box, "关闭", null);
+    details.show();
+    return details;
   }
 
   boolean choice(JSONObject q) {
@@ -1175,14 +1201,25 @@ public class MainActivity extends Activity {
     emphasize(typeBadge, 600);
     typeBadge.setBackground(surface(this, palette.primaryContainer, 8));
     typeBadge.setPadding(dp(10), dp(5), dp(10), dp(5));
-    front.addView(typeBadge, new LinearLayout.LayoutParams(-2, -2));
+    LinearLayout.LayoutParams badgeLayout = new LinearLayout.LayoutParams(-2, -2);
+    if (!exam) badgeLayout.setMarginEnd(dp(140));
+    front.addView(typeBadge, badgeLayout);
     TextView questionTitle = questionLabel((pageIndex + 1) + ". " + q.optString("title"), 17);
     MaterialComponents.markHeading(questionTitle);
     emphasize(questionTitle, 550);
     questionTitle.setLineSpacing(dp(3), 1.08f);
     questionTitle.setPadding(dp(2), dp(12), dp(2), dp(6));
     front.addView(questionTitle);
-    body.addView(front);
+    if (exam) body.addView(front);
+    else {
+      FrameLayout cardLayer = new FrameLayout(this);
+      cardLayer.addView(front, new FrameLayout.LayoutParams(-1, -2));
+      FrameLayout.LayoutParams controls = new FrameLayout.LayoutParams(-2, -2, Gravity.END | Gravity.TOP);
+      controls.setMarginEnd(dp(8));
+      controls.topMargin = dp(6);
+      cardLayer.addView(notebook.actions(q, null), controls);
+      body.addView(cardLayer);
+    }
     LinearLayout actions = new LinearLayout(this);
     actions.setGravity(Gravity.CENTER_VERTICAL);
     body.addView(actions, new LinearLayout.LayoutParams(-1, -2));
@@ -1190,7 +1227,7 @@ public class MainActivity extends Activity {
     String type = q.optString("type");
     boolean longAnswer = PracticeAnswerViews.longAnswer(type);
     boolean textComparison = longAnswer || type.equals("填空题");
-    boolean showAnswers = (!exam && !answer(q).isEmpty()) || review;
+    boolean showAnswers = reciting() || (!exam && !answer(q).isEmpty()) || review;
     if (choice(q)) {
       JSONObject opts = q.optJSONObject("options");
       List<String> keys = orders.get(id(q));
@@ -1205,7 +1242,7 @@ public class MainActivity extends Activity {
             QuestionText.option(
                 this,
                 () -> {
-                  if (review || (!exam && !answer(q).isEmpty())) return;
+                  if (reciting() || review || (!exam && !answer(q).isEmpty())) return;
                   if (multiple(q)) {
                     draft = draft.contains(k) ? draft.replace(k, "") : draft + k;
                   } else draft = k;
@@ -1270,12 +1307,16 @@ public class MainActivity extends Activity {
     if (showAnswers) {
       body.addView(feedback);
       String reference = displayedChoice(q, q.optString("answer"));
-      if (textComparison) {
+      if (reciting()) {
+        TextView solution = questionLabel("参考答案：" + (reference.isEmpty() ? "未提供" : reference), 16);
+        solution.setTextColor(palette.correct);
+        feedback.addView(solution);
+      } else if (textComparison) {
         PracticeAnswerViews.addComparison(this, feedback, answer(q), reference);
       } else {
         String key = exam ? "examRight" : rightKey();
         PracticeAnswerViews.addResult(this, feedback, reference, displayedChoice(q, answer(q)),
-            choice(q), q.has(key), q.optBoolean(key));
+            choice(q), result(q).has(key), result(q).optBoolean(key));
       }
       PracticeAnswerViews.addExplanation(this, feedback, q.optString("explanation"));
     }
@@ -1397,6 +1438,11 @@ public class MainActivity extends Activity {
   }
 
   void savePracticePosition() {
+    if (session != null && !exam) {
+      put(session.state, "current", id(questions.get(index)));
+      saveWhenIdle();
+      return;
+    }
     if (exam || practicePositionKey == null) return;
     if (!randomPractice) put(bank, "position", index);
     prefs.edit().putInt(practicePositionKey, index)
@@ -1411,6 +1457,11 @@ public class MainActivity extends Activity {
     questions.remove(index);
     if (questions.isEmpty()) {
       if (mistakePractice) wrongPage();
+      else if (session != null) {
+        bank.optJSONObject("studyRounds").remove(session.title);
+        saveWhenIdle();
+        bankPage();
+      }
       else {
         prefs.edit().putInt(practicePositionKey, 0).remove(practicePositionKey + ":question").apply();
         bankPage();
@@ -1475,6 +1526,7 @@ public class MainActivity extends Activity {
   }
 
   void submit(JSONObject q) {
+    if (reciting()) return;
     if (draft.trim().isEmpty()) {
       toast("请先作答");
       return;
@@ -1483,7 +1535,7 @@ public class MainActivity extends Activity {
       examAnswers.put(id(q), draft);
       updateProgress();
     } else if (!answer(q).isEmpty()) return;
-    else if (PracticeAnswerViews.longAnswer(q.optString("type"))) record(q, null);
+    else if (session == null && PracticeAnswerViews.longAnswer(q.optString("type"))) record(q, null);
     else if (manual(q)) {
       LinearLayout content = settingsContent();
       content.addView(questionLabel(q.optString("answer"), 16));
@@ -1816,9 +1868,12 @@ public class MainActivity extends Activity {
   }
 
   void record(JSONObject q, Boolean ok) {
-    put(q, responseKey(), draft);
-    put(q, rightKey(), ok);
-    if (Boolean.FALSE.equals(ok)) put(q, "wrong", q.optInt("wrong") + 1);
+    if (reciting()) return;
+    JSONObject response = session == null ? q : new JSONObject();
+    put(response, responseKey(), draft);
+    put(response, rightKey(), ok);
+    if (session != null) put(session.results, id(q), response);
+    StudyPlan.record(q, ok, StudyPlan.today());
     pendingAnswers.remove(id(q));
     saveWhenIdle();
     PracticePage previous = practicePages.get(index);
@@ -1939,13 +1994,16 @@ public class MainActivity extends Activity {
         settingsDialog(exam ? "考试设置" : "练习设置", box, "关闭", (x, w) -> practice());
     d.setOnCancelListener(dialog -> practice());
     if (!exam) {
-      settingsAction(
+      if (!reciting()) settingsAction(
           box, d, R.drawable.ic_history, "重练本题", false,
           () -> {
             JSONObject q = questions.get(index);
             pendingAnswers.remove(id(q));
-            q.remove(responseKey());
-            q.remove(rightKey());
+            if (session != null) session.results.remove(id(q));
+            else {
+              q.remove(responseKey());
+              q.remove(rightKey());
+            }
             save();
             practice();
           });
@@ -1954,10 +2012,13 @@ public class MainActivity extends Activity {
     }
     settingsAction(box, d, R.drawable.ic_search, "搜索试题", false, questionTools::search);
     MaterialComponents.caption(this, box, "答题偏好");
-    if (!exam) toggle(box, "答对自动跳转", "auto");
+    if (!exam && !reciting()) toggle(box, "答对自动跳转", "auto");
     toggle(box, "选项乱序", exam ? "examShuffle" : "shuffle");
     toggle(box, "判断题选项乱序", exam ? "examJudgmentShuffle" : "judgmentShuffle");
-    if (!exam && randomPractice) {
+    if (!exam && session != null) {
+      settingsAction(box, d, R.drawable.ic_history, reciting() ? "从头背题" : "重新练习本轮", false,
+          () -> StudySession.start(this, session.title, questions));
+    } else if (!exam && randomPractice) {
       box.addView(new Space(this), new LinearLayout.LayoutParams(-1, dp(12)));
       settingsAction(
           box, d, R.drawable.ic_shuffle, "重新随机", true,
@@ -2072,6 +2133,8 @@ public class MainActivity extends Activity {
       home();
     });
     settingsRow(box, dark, palette.onSurface, palette.surfaceLow);
+    MaterialComponents.caption(this, box, "数据管理");
+    settingsAction(box, dialog, R.drawable.ic_backup, "备份与恢复", false, backup::show);
     MaterialComponents.caption(this, box, "应用更新");
     toggle(box, "启动时检查更新", "updates");
     repo.setSingleLine(true);
@@ -2122,6 +2185,20 @@ public class MainActivity extends Activity {
     });
     dialog.setButton(AlertDialog.BUTTON_NEGATIVE, "取消", (DialogInterface.OnClickListener) null);
     dialog.show();
+  }
+
+  void restored() {
+    bank = null;
+    questions.clear();
+    pendingAnswers.clear();
+    orders.clear();
+    examAnswers.clear();
+    examFlow.reset();
+    exam = review = randomPractice = mistakePractice = false;
+    practicePositionKey = null;
+    darkMode = prefs.getBoolean("darkMode", false);
+    applyPalette(Palette.read(prefs.getString("themePalette", "")));
+    home();
   }
 
   private void applyPalette(Palette selected) {

@@ -49,7 +49,7 @@ final class OptionRow extends LinearLayout {
 
   static void refresh(MainActivity activity, LinearLayout front, JSONObject question) {
     String expected = question.optString("answer");
-    boolean locked = activity.review || (!activity.exam && !activity.answer(question).isEmpty());
+    boolean locked = activity.reciting() || activity.review || (!activity.exam && !activity.answer(question).isEmpty());
     boolean graded = locked && !expected.isEmpty();
     JSONObject choices = question.optJSONObject("options");
     char letter = 'A';
@@ -69,7 +69,7 @@ final class OptionRow extends LinearLayout {
     int accent = selected ? colors.primary : colors.onSurfaceVariant;
     String marker = "";
     if (graded && correct) {
-      boolean missed = multi && !selected;
+      boolean missed = multi && !selected && !activity.reciting();
       if (missed) marker = "+ 漏选";
       panel = missed ? colors.warningContainer : colors.correctContainer;
       accent = ink = missed ? colors.warning : colors.correct;

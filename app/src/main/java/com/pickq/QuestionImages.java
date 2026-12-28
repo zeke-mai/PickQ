@@ -42,7 +42,8 @@ final class QuestionImages {
   };
   private final Map<String, List<WeakReference<Target>>> pending = new HashMap<>();
   private final Handler main = new Handler(Looper.getMainLooper());
-  private final QuestionImageStore store;
+  final QuestionImageStore store;
+  private volatile int generation;
   private final Executor disk, network;
 
   QuestionImages(Context context) {
@@ -56,7 +57,15 @@ final class QuestionImages {
     this.network = network;
   }
 
+  void invalidate() {
+    store.invalidate();
+    generation++;
+    pending.clear();
+    memory.evictAll();
+  }
+
   void load(String url, Target target) {
+    int started = generation;
     Entry hit = memory.get(url);
     if (hit != null) target.show(url, hit.bitmap);
     List<WeakReference<Target>> listeners = pending.get(url);
@@ -69,32 +78,34 @@ final class QuestionImages {
     listeners.add(new WeakReference<>(target));
     pending.put(url, listeners);
     if (hit != null) {
-      refresh(url);
+      refresh(url, started);
       return;
     }
     disk.execute(() -> {
       try {
         Bitmap cached = store.read(url);
-        if (cached != null) main.post(() -> publish(url, cached, false));
+        if (cached != null) main.post(() -> publish(url, cached, false, started));
       } catch (RuntimeException ignored) {
         // A damaged file should not prevent a new download.
       }
-      refresh(url);
+      refresh(url, started);
     });
   }
 
-  private void refresh(String url) {
+  private void refresh(String url, int started) {
     network.execute(() -> {
+      if (generation != started) return;
       try {
         Bitmap fresh = store.refresh(url);
-        main.post(() -> publish(url, fresh, true));
+        main.post(() -> publish(url, fresh, true, started));
       } catch (IOException | RuntimeException unavailable) {
-        main.post(() -> publish(url, null, true));
+        main.post(() -> publish(url, null, true, started));
       }
     });
   }
 
-  private void publish(String url, Bitmap bitmap, boolean finished) {
+  private void publish(String url, Bitmap bitmap, boolean finished, int started) {
+    if (generation != started) return;
     List<WeakReference<Target>> listeners = finished ? pending.remove(url) : pending.get(url);
     if (bitmap != null) memory.put(url, new Entry(bitmap));
     for (WeakReference<Target> listener : listeners) {

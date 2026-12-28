@@ -119,6 +119,7 @@ final class PracticeNavigation extends LinearLayout {
     int current = activity.index + 1;
     int total = activity.questions.size();
     mode.setText(activity.exam ? (activity.review ? "试卷回顾" : "模拟考试")
+        : activity.session != null ? activity.session.title
         : activity.mistakePractice ? "错题练习" : activity.randomPractice ? "随机练习" : "顺序练习");
     position.setText(activity.getString(R.string.question_index, current, total));
     position.setContentDescription("第 " + current + " 题，共 " + total + " 题");
@@ -131,13 +132,19 @@ final class PracticeNavigation extends LinearLayout {
   }
 
   void results() {
+    if (activity.reciting()) {
+      counters.setVisibility(GONE);
+      overview.setText("题号总览");
+      overview.setContentDescription("打开题号总览");
+      return;
+    }
     int done = 0, right = 0, graded = 0;
     for (JSONObject question : activity.questions) {
       if (activity.answer(question).isEmpty()) continue;
       done++;
-      if (activity.exam ? activity.review : question.has(activity.rightKey())) {
+      if (activity.exam ? activity.review : activity.result(question).has(activity.rightKey())) {
         graded++;
-        if (question.optBoolean(activity.exam ? "examRight" : activity.rightKey())) right++;
+        if (activity.result(question).optBoolean(activity.exam ? "examRight" : activity.rightKey())) right++;
       }
     }
     boolean hidden = activity.exam && !activity.review;

@@ -17,9 +17,10 @@ import java.security.NoSuchAlgorithmException;
 
 /** Worker-thread only. A URL always points to the last successfully decoded download. */
 final class QuestionImageStore {
-  private static final int MAX_BYTES = 8 * 1024 * 1024;
+  static final int MAX_BYTES = 8 * 1024 * 1024;
   private static final int MAX_PIXELS = 1_500_000;
-  private final File directory;
+  final File directory;
+  private volatile int generation;
   private final Download download;
 
   interface Download {
@@ -31,7 +32,7 @@ final class QuestionImageStore {
     this.download = download;
   }
 
-  private File file(String url) {
+  File file(String url) {
     try {
       byte[] digest = MessageDigest.getInstance("SHA-256").digest(url.getBytes(StandardCharsets.UTF_8));
       StringBuilder key = new StringBuilder();
@@ -48,21 +49,29 @@ final class QuestionImageStore {
   }
 
   Bitmap refresh(String url) throws IOException {
+    int started = generation;
     Files.createDirectories(directory.toPath());
     File temp = File.createTempFile("image-", ".part", directory);
     try {
       download.write(url, temp);
       Bitmap bitmap = decode(temp);
       if (bitmap == null) throw new IOException("无法识别图片");
-      Files.move(temp.toPath(), file(url).toPath(),
-          StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+      synchronized (this) {
+        if (generation != started) throw new IOException("缓存已更新");
+        Files.move(temp.toPath(), file(url).toPath(),
+            StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+      }
       return bitmap;
     } finally {
       temp.delete();
     }
   }
 
-  private static Bitmap decode(File file) {
+  synchronized void invalidate() {
+    generation++;
+  }
+
+  static Bitmap decode(File file) {
     if (file.length() == 0 || file.length() > MAX_BYTES) return null;
     BitmapFactory.Options bounds = new BitmapFactory.Options();
     bounds.inJustDecodeBounds = true;

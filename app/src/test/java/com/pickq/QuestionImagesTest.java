@@ -3,6 +3,8 @@ package com.pickq;
 import static org.junit.Assert.*;
 import static org.robolectric.Shadows.shadowOf;
 
+import android.app.AlertDialog;
+import android.app.Dialog;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.drawable.BitmapDrawable;
@@ -10,6 +12,7 @@ import android.os.Looper;
 import android.text.Spanned;
 import android.text.style.ImageSpan;
 import android.view.View;
+import android.view.MotionEvent;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.TextView;
@@ -40,6 +43,8 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowAlertDialog;
+import org.robolectric.shadows.ShadowDialog;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -225,6 +230,115 @@ public class QuestionImagesTest {
     assertTrue(option.getHeight() >= option.getLayout().getHeight()
         + option.getPaddingTop() + option.getPaddingBottom());
     assertTrue(network.isEmpty());
+  }
+
+  private View find(View view, String text) {
+    if (view instanceof TextView label && text.contentEquals(label.getText())) return view;
+    if (text.contentEquals(String.valueOf(view.getContentDescription()))) return view;
+    if (view instanceof ViewGroup group) {
+      for (int i = 0; i < group.getChildCount(); i++) {
+        View match = find(group.getChildAt(i), text);
+        if (match != null) return match;
+      }
+    }
+    return null;
+  }
+
+  private void tap(View view, float x, float y) {
+    for (int action : new int[] {MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
+      MotionEvent e = MotionEvent.obtain(1, 1 + action * 20L, action, x, y, 0);
+      view.dispatchTouchEvent(e);
+      e.recycle();
+    }
+    shadowOf(Looper.getMainLooper()).idle();
+  }
+
+  @Test public void tappingImageZoomsWhileLetterStillAnswersOption() throws Exception {
+    install((url, target) -> png(target, Color.GREEN));
+    JSONObject q = new JSONObject().put("id", "q").put("title", "选出图像").put("type", "多选题")
+        .put("options", new JSONObject().put("A", TAG).put("B", "乙")).put("answer", "AB");
+    activity.bank = new JSONObject().put("name", "题库").put("id", "test")
+        .put("questions", new JSONArray().put(q));
+    activity.startPractice(false);
+    Button option = activity.practicePages.get(0).view.findViewWithTag("A");
+    network.remove().run();
+    layout(activity.root, 500);
+    ImageSpan span = images(option)[0];
+    float x = option.getTotalPaddingLeft() + option.getLayout().getPrimaryHorizontal(3)
+        + span.getDrawable().getBounds().width() / 2f;
+    float y = option.getTotalPaddingTop() + option.getLayout().getLineBottom(0)
+        - span.getDrawable().getBounds().height() / 2f;
+    assertSame(span, ImageViewer.hit(option, x, y));
+    tap(option, x, y);
+    assertEquals("", activity.draft);
+    Dialog viewer = ShadowDialog.getLatestDialog();
+    assertTrue(viewer.isShowing());
+    ImageViewer.ZoomImage zoom = (ImageViewer.ZoomImage) find(viewer.getWindow().getDecorView(), "题目图片，双击缩放");
+    zoom.layout(0, 0, 640, 480);
+    float[] values = new float[9];
+    zoom.getImageMatrix().getValues(values);
+    float fit = values[0];
+    zoom.scaleTo(20, 100, 100);
+    zoom.getImageMatrix().getValues(values);
+    assertEquals(fit * 8, values[0], .01f);
+    zoom.performClick();
+    zoom.getImageMatrix().getValues(values);
+    assertEquals(fit, values[0], .01f);
+    find(viewer.getWindow().getDecorView(), "关闭大图").performClick();
+    shadowOf(Looper.getMainLooper()).idle();
+    assertNull(ImageViewer.hit(option, option.getTotalPaddingLeft() + 1, y));
+    tap(option, option.getTotalPaddingLeft() + 1, y);
+    assertEquals("A", activity.draft);
+  }
+
+  @Test public void bulkDownloadRetriesOnlyFailuresAndClearingKeepsSharedImages() throws Exception {
+    String second = "https://example.invalid/second";
+    String tag2 = "<img src='" + second + "'>";
+    List<String> requests = new ArrayList<>();
+    QuestionImageStore store = install((url, target) -> {
+      requests.add(url);
+      if (second.equals(url) && requests.size() == 2) throw new IOException("offline");
+      png(target, Color.BLUE);
+    });
+    JSONObject q = new JSONObject().put("title", TAG + TAG).put("options", new JSONObject().put("A", tag2))
+        .put("answer", tag2).put("explanation", TAG);
+    activity.bank = new JSONObject().put("id", "one").put("questions", new JSONArray().put(q));
+    JSONObject other = new JSONObject().put("id", "two").put("questions",
+        new JSONArray().put(new JSONObject().put("explanation", TAG)));
+    activity.banks = new JSONArray().put(activity.bank).put(other);
+    new OfflineImages(activity, Runnable::run).show();
+    AlertDialog d = ShadowAlertDialog.getLatestAlertDialog();
+    View panel = d.getWindow().getDecorView();
+    assertTrue(requests.isEmpty());
+    find(panel, "下载全部图片").performClick();
+    assertEquals(List.of(IMAGE_URL, second), requests);
+    assertNotNull(find(panel, "已保存 1 / 2 张"));
+    find(panel, "重试失败图片").performClick();
+    assertEquals(List.of(IMAGE_URL, second, second), requests);
+    assertNotNull(find(panel, "已保存 2 / 2 张"));
+    assertTrue(store.file(second).exists());
+    find(panel, "清理本题库图片缓存").performClick();
+    ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+    shadowOf(Looper.getMainLooper()).idle();
+    assertFalse(store.file(second).exists());
+    assertTrue(store.file(IMAGE_URL).exists());
+    d.dismiss();
+  }
+
+  @Test public void tappingFailedImageRetriesItWithoutReopeningQuestion() {
+    int[] attempts = {0};
+    install((url, target) -> {
+      if (++attempts[0] == 1) throw new IOException("offline");
+      png(target, Color.BLUE);
+    });
+    TextView text = activity.questionLabel(TAG, 16);
+    network.remove().run();
+    layout(text, 390);
+    tap(text, text.getTotalPaddingLeft() + 5, text.getTotalPaddingTop() + 5);
+    assertEquals(1, network.size());
+    network.remove().run();
+    layout(text, 390);
+    assertEquals(Color.BLUE, pixel(text));
   }
 
   @Test public void failedFirstLoadDoesNotDiscardSurroundingTextAndCanBeRetried() {

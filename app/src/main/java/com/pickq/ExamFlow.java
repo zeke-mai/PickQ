@@ -176,6 +176,7 @@ final class ExamFlow {
                       activity.exam = true;
                       activity.review = false;
                       activity.mistakePractice = false;
+                      activity.session = null;
                       grading = false;
                       activity.index = 0;
                       d.dismiss();
@@ -296,7 +297,7 @@ final class ExamFlow {
 
   void gradeOne(JSONObject q, boolean ok) {
     activity.put(q, "examRight", ok);
-    if (!ok) activity.put(q, "wrong", q.optInt("wrong") + 1);
+    StudyPlan.record(q, ok, StudyPlan.today());
   }
 
 }

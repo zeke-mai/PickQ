@@ -39,7 +39,7 @@ final class QuestionOverview {
     markHeading(title);
     heading.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
     boolean ungradedExam = activity.exam && !activity.review;
-    if (!ungradedExam) {
+    if (!ungradedExam && !activity.reciting()) {
       LinearLayout.LayoutParams ring = new LinearLayout.LayoutParams(activity.dp(64), activity.dp(64));
       ring.setMarginEnd(activity.dp(8));
       heading.addView(PracticeResults.overviewAccuracy(activity), ring);
@@ -56,7 +56,7 @@ final class QuestionOverview {
     }
     key(activity, legend, ungradedExam ? "已作答" : "未判分", palette.primary);
     key(activity, legend, "未答", palette.outline);
-    panel.addView(legend);
+    if (!activity.reciting()) panel.addView(legend);
 
     GridView numbers = new GridView(activity);
     numbers.setId(R.id.question_overview_grid);
@@ -74,10 +74,10 @@ final class QuestionOverview {
         TextView number = recycled instanceof TextView ? (TextView) recycled : new TextView(activity);
         JSONObject q = activity.questions.get(position);
         boolean answered = !activity.answer(q).isEmpty();
-        boolean ungraded = ungradedExam || (!activity.exam && !q.has(activity.rightKey()));
-        boolean correct = q.optBoolean(activity.exam ? "examRight" : activity.rightKey());
+        boolean ungraded = ungradedExam || (!activity.exam && !activity.result(q).has(activity.rightKey()));
+        boolean correct = activity.result(q).optBoolean(activity.exam ? "examRight" : activity.rightKey());
         int color = palette.surfaceContainer;
-        String status = "未答";
+        String status = activity.reciting() ? "背题" : "未答";
         if (answered) {
           color = ungraded ? palette.primaryContainer : correct ? palette.correctContainer : palette.errorContainer;
           status = ungraded ? (ungradedExam ? "已作答" : "已作答，未判分") : correct ? "答对" : "答错";

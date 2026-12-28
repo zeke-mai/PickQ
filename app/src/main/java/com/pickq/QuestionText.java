@@ -60,6 +60,7 @@ final class QuestionText implements QuestionImages.Target {
   static void bind(MainActivity activity, TextView view, CharSequence text, int indent) {
     if (view.getTag(R.id.question_images) instanceof QuestionText previous) {
       if (previous.indent == 0) view.setContentDescription(null);
+      ImageViewer.unbind(view);
       view.setTag(R.id.question_images, null);
     }
     List<ImageTags.Tag> tags = ImageTags.find(text);
@@ -70,6 +71,7 @@ final class QuestionText implements QuestionImages.Target {
 
     QuestionText binding = new QuestionText(view, text, tags, indent);
     view.setTag(R.id.question_images, binding);
+    ImageViewer.bind(activity, view, () -> binding.retry(activity));
     if (indent == 0) view.setContentDescription(ImageTags.summary(text.toString()));
     binding.render();
     Set<String> urls = new LinkedHashSet<>();
@@ -78,6 +80,16 @@ final class QuestionText implements QuestionImages.Target {
       if (url.isEmpty()) binding.show(url, null);
       else activity.questionImages.load(url, binding);
     }
+  }
+
+  private void retry(MainActivity activity) {
+    for (String url : new LinkedHashSet<>(results.keySet())) {
+      if (results.get(url) == null && !url.isEmpty()) {
+        results.remove(url);
+        activity.questionImages.load(url, this);
+      }
+    }
+    render();
   }
 
   private QuestionText(TextView view, CharSequence source, List<ImageTags.Tag> tags, int indent) {
@@ -103,7 +115,11 @@ final class QuestionText implements QuestionImages.Target {
       Bitmap bitmap = results.get(tag.url);
       if (bitmap == null || available < 1) {
         boolean failed = bitmap == null && results.containsKey(tag.url);
-        text.replace(tag.start, tag.end, "[" + tag.alt + (failed ? "加载失败]" : "加载中…]"));
+        String fallback = "[" + tag.alt + (failed ? "加载失败]" : "加载中…]");
+        text.replace(tag.start, tag.end, fallback);
+        if (failed && !tag.url.isEmpty())
+          text.setSpan(new ImageViewer.Retry(), tag.start, tag.start + fallback.length(),
+              Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         continue;
       }
       float density = view.getResources().getDisplayMetrics().density;

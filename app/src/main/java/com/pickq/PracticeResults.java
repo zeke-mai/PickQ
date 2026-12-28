@@ -10,7 +10,7 @@ final class PracticeResults {
   private PracticeResults() {}
 
   static boolean complete(MainActivity activity) {
-    if (activity.exam || activity.questions.isEmpty()) return false;
+    if (activity.exam || activity.reciting() || activity.questions.isEmpty()) return false;
     for (JSONObject q : activity.questions) if (activity.answer(q).isEmpty()) return false;
     return true;
   }
@@ -19,9 +19,9 @@ final class PracticeResults {
     int right = 0, graded = 0;
     int total = activity.questions.size();
     for (JSONObject q : activity.questions) {
-      if (!q.has(activity.rightKey())) continue;
+      if (!activity.result(q).has(activity.rightKey())) continue;
       graded++;
-      if (q.optBoolean(activity.rightKey())) right++;
+      if (activity.result(q).optBoolean(activity.rightKey())) right++;
     }
     LinearLayout box = activity.settingsContent();
     View accuracy = new AccuracyRing(activity, right, graded, true);
@@ -39,9 +39,9 @@ final class PracticeResults {
     int graded = 0, right = 0;
     for (JSONObject q : activity.questions) {
       if (activity.answer(q).isEmpty()) continue;
-      if (!activity.exam && !q.has(activity.rightKey())) continue;
+      if (!activity.exam && !activity.result(q).has(activity.rightKey())) continue;
       graded++;
-      if (q.optBoolean(activity.exam ? "examRight" : activity.rightKey())) right++;
+      if (activity.result(q).optBoolean(activity.exam ? "examRight" : activity.rightKey())) right++;
     }
     return new AccuracyRing(activity, right, graded, false);
   }

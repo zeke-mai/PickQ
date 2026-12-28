@@ -192,10 +192,13 @@ final class LibraryScreen {
     activity.addSettings("题库设置", activity::bankSettings);
     Colors colors = activity.palette;
     JSONArray questions = activity.bank.optJSONArray("questions");
-    int done = 0, random = 0, mistakes = 0, cut = 0;
+    int done = 0, random = 0, mistakes = 0, cut = 0, due = 0, notes = 0;
+    long today = StudyPlan.today();
     for (int i = 0; i < questions.length(); i++) {
       JSONObject question = questions.optJSONObject(i);
       if (question.optInt("wrong") > 0) mistakes++;
+      if (StudyPlan.due(question, today)) due++;
+      if (Notebook.matches(question, "全部记录")) notes++;
       if (CutQuestions.contains(question)) {
         cut++;
         continue;
@@ -207,6 +210,9 @@ final class LibraryScreen {
     String randomCount = "已做 " + random + " 题";
     row("随机练习", null, R.drawable.ic_shuffle, colors.primary, randomCount,
         () -> activity.startPractice(true));
+    activity.study.shortcuts();
+    row("智能复习", null, R.drawable.ic_review, colors.mint, "今日待复习 " + due + " 题",
+        activity.study::review);
     section(activity, "考试", null);
     row("模拟考试", null, R.drawable.ic_exam, colors.ocean, "自定义组卷", activity.examFlow::setup);
     JSONArray history = activity.bank.optJSONArray("examHistory");
@@ -214,10 +220,13 @@ final class LibraryScreen {
     row("考试记录", null, R.drawable.ic_history, colors.mint, records,
         activity.examFlow::showHistory);
     section(activity, "题目管理", null);
+    row("收藏与笔记", null, R.drawable.ic_star, colors.folder, notes + " 题", activity.notebook::show);
     row("错题集", null, R.drawable.ic_mistakes, colors.coral, mistakes + " 题",
         activity::wrongPage);
     row("斩题库", null, R.drawable.ic_archive, colors.folder, cut + " 题",
         activity.cutQuestions::show);
+    row("题库图片", null, R.drawable.ic_images, colors.ocean, "离线下载",
+        () -> new OfflineImages(activity).show());
   }
 
   private void sequential(int done, int total) {
